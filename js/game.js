@@ -1,4 +1,4 @@
-import {byId, payload, spectralMultiplier, wheelFilters} from './equipment.js';
+import {byId, maxExposure, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawShip, paintSky} from './art.js';
@@ -8,7 +8,7 @@ const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
 const distance=(a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
 const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
-const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','1','2','3','4','5','escape','p']);
+const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','g','1','2','3','4','5','escape','p']);
 const groupCount=4;
 const randomInterval=(min,max)=>min+Math.random()*(max-min);
 
@@ -23,13 +23,16 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const accessories=new Set(loadout.accessories);
   const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);
   const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,invulnerable:0,cooldown:0,cloud:0};
-  const input={keys:new Set(), pointer:{x:width*.78,y:height/2}, fire:false};
+  const input={keys:new Set(), pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];
   const listeners=new AbortController();
   const listen=(target,type,fn) => target.addEventListener(type,fn,{signal:listeners.signal});
   const mass=payload(loadout);
   const positions=wheelFilters(loadout);
-  const drain=loadout.accessories.reduce((sum,id)=>sum+(byId[id].energy??0),0);
+  const guideInstalled=accessories.has('guide');
+  let guiding=guideInstalled;
+  const drain=loadout.accessories.reduce((sum,id)=>sum+(id==='guide'?0:byId[id].energy??0),0);
+  let exposure=null,pendingExposure=null;
   const speed=mount.speed/(1+mass*.065);
   const volleys=weapon.focal<100?3:weapon.focal<=200?2:1;
   const spread=.24*Math.sqrt(50/weapon.focal);
@@ -46,7 +49,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function togglePause(force) {
     if(finished) return;
     paused=force??!paused;
-    input.keys.clear();input.fire=false;
+    input.keys.clear();exposure=null;pendingExposure=null;
     callbacks.pause(paused);
   }
   let pointerPosition;
@@ -75,11 +78,20 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   listen(canvas,'pointermove',point);
   listen(canvas,'pointerdown',event=>{
-    if(event.button!==0) return;
-    event.preventDefault();point(event);input.fire=true;audio.wake();
+    if(event.button!==0||paused||exposure||pendingExposure) return;
+    event.preventDefault();point(event);audio.wake();
+    exposure={pointerId:event.pointerId,seconds:0,drift:0};
     canvas.setPointerCapture(event.pointerId);
   });
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) listen(canvas,type,()=>{input.fire=false;});
+  listen(canvas,'pointerup',event=>{
+    if(event.button!==0||exposure?.pointerId!==event.pointerId) return;
+    point(event);
+    pendingExposure={...exposure,filter:activeFilter};
+    exposure=null;
+  });
+  for(const type of ['pointercancel','lostpointercapture']) listen(canvas,type,event=>{
+    if(exposure?.pointerId===event.pointerId) exposure=null;
+  });
   listen(window,'blur',()=>togglePause(true));
   listen(window,'keydown',event=>{
     const key=event.key.toLowerCase();
@@ -88,6 +100,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if((key==='escape'||key==='p')&&!event.repeat) {togglePause();return;}
     if(paused) return;
     input.keys.add(key);
+    if(key==='g'&&!event.repeat) {
+      if(!guideInstalled) {message('Fit autoguiding to stabilize long exposures.');return;}
+      guiding=!guiding;
+      message(guiding?'Guiding on':'Guiding off · Long exposures drift more');
+    }
     if(key==='q'&&!event.repeat) {
       if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
       if(target) {target=null;message('Manual alignment restored.');return;}
@@ -191,8 +208,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     player.x=clamp(player.x+player.vx*dt,18,width-18);
     player.y=clamp(player.y+player.vy*dt,18,height-18);
     let desired=distance(player,aim)<1e-6?bearing:angleTo(player,aim);
-    if(target&&!accessories.has('guide')) desired+=Math.sin(time*9)*.13;
-    if(target&&accessories.has('guide')) {
+    if(target&&!guiding) desired+=Math.sin(time*9)*.13;
+    if(target&&guiding) {
       const travel=distance(player,target)/(540+weapon.focal*.18);
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
@@ -203,19 +220,32 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(moving&&forward) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
-    player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain);
+    player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
     player.cooldown-=dt;
-    if(!input.fire||player.cooldown>0) return;
-    const accuracy=(1.03-mount.tracking)*(accessories.has('guide')?.55:1)*(accessories.has('focus')?.48:1);
+    if(exposure) {
+      const elapsed=Math.min(dt,maxExposure-exposure.seconds);
+      exposure.seconds+=elapsed;
+      exposure.drift+=elapsed*(1-mount.tracking)*(guiding?.22:1);
+    }
+    if(pendingExposure&&player.cooldown<=0) releaseShot();
+  }
+  function releaseShot() {
+    const {seconds,drift,filter}=pendingExposure;
+    pendingExposure=null;
+    const signal=1+seconds*weapon.rate*.85;
+    const precisionError=.035+(1-mount.precision)*.22;
+    const randomSpread=(precisionError+drift*.36)*(accessories.has('focus')?.48:1);
+    const shotDamage=damage*signal/(1+drift*.75)*(player.cloud>0?.63:1);
     for(let i=0;i<volleys;i++) {
-      const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()-.5)*accuracy*.25;
+      const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()*2-1)*randomSpread;
       shoot(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,angle,540+weapon.focal*.18,{
-        life:1.9,damage:damage*(player.cloud>0?.63:1),filter:activeFilter,color:activeFilter.color,radius:volleys===1?4:2.5,style:weapon.shotStyle,head:weapon.shotStyle==='lens'?2+weapon.focal/150:4
+        life:1.9,damage:shotDamage,filter,color:filter.color,radius:volleys===1?4:2.5,
+        style:weapon.shotStyle,head:weapon.shotStyle==='lens'?2+weapon.focal/150:4,exposure:seconds
       });
     }
-    player.battery-=weapon.energy;
+    player.battery-=weapon.energy*signal;
     player.cooldown=1/weapon.rate;
     audio.play('fire');
   }
@@ -331,6 +361,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function finish(success) {
     finished=true;
+    exposure=null;pendingExposure=null;
     if(success) {
       // The salvage drone retrieves any photons still floating after the last kill.
       for(const drop of drops) if(!drop.battery) collect(drop);
@@ -386,7 +417,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
     callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
-      toast:time<toastUntil?toast:'',time});
+      toast:time<toastUntil?toast:'',time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
+      queued:pendingExposure!==null,guiding,guideInstalled});
     draw();
     raf=requestAnimationFrame(frame);
   }

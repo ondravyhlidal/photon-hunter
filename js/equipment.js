@@ -1,3 +1,5 @@
+export const maxExposure=2.5;
+
 export const weapons = [
   {id:'lens50', name:'50 mm f/1.8 lens', focal:50, shotStyle:'lens', ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, description:'Three wide beams for hot-pixel cleanup.'},
   {id:'lens135', name:'135 mm f/2.8 lens', focal:135, shotStyle:'lens', ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, description:'Fast twin beams for satellite formations.'},
@@ -7,9 +9,9 @@ export const weapons = [
   {id:'sct', name:'1500 mm f/10 SCT', focal:1500, shotStyle:'donut', ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, description:'A long-range armor breaker with a slow cadence.'}
 ];
 export const mounts = [
-  {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light mount with responsive manual aiming.'},
-  {id:'goto', name:'GoTo Mount', payload:5.5, speed:250, acceleration:1250, slew:15, tracking:.88, energy:.42, slots:2, auto:true, level:3, price:420, description:'Acquire a target with Q. Automatic slewing consumes charge.'},
-  {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories, with GoTo support.'}
+  {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, precision:.78, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light, responsive manual mount. Longer exposures drift more on its basic tracking.'},
+  {id:'goto', name:'GoTo Mount', payload:5.5, speed:250, acceleration:1250, slew:15, precision:.88, tracking:.88, energy:.42, slots:2, auto:true, level:3, price:420, description:'Acquire a target with Q. Improved tracking keeps longer exposures tighter.'},
+  {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, precision:.95, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories. Its high precision and tracking favor long exposures.'}
 ];
 export const filters = [
   {id:'clear', name:'No filter', color:'#83f4df', bands:[], broadband:1, weight:0, level:1, price:0, description:'Maximum broadband damage.'},
@@ -26,7 +28,7 @@ export function spectralMultiplier(filter,shield) {
 export const accessories = [
   {id:'battery', name:'Larger battery', weight:.65, bonus:55, level:2, price:135, description:'Adds 55 points to your battery capacity.'},
   {id:'heater', name:'Dew heater', weight:.25, energy:.13, level:3, price:185, description:'Protects optics from clouds and debuffs.'},
-  {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Maintains tracking on a GoTo target and corrects aiming error.'},
+  {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Reduces long-exposure drift and preserves concentrated shot power. Use G to toggle guiding in flight.'},
   {id:'focus', name:'Electronic focuser', weight:.35, energy:.14, level:7, price:525, description:'Reduces shot dispersion around each beam.'}
 ];
 export const wheels = [

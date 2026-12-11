@@ -1,10 +1,10 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
-import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict} from './equipment.js';
+import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
 import {constellations} from './constellations.js';
 
-export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
+export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
 const status = (region,state) => state.conquered.includes(region.id)?'Conquered':unlocked(region,state)?'Available':'Locked';
@@ -98,12 +98,13 @@ export function renderGear(main,screen,state,category,notice) {
   const equippedIds=[loadout.weapons,loadout.mounts,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
-    if(category==='weapons') return `${item.weight} kg · ${item.rate} shots/s · ${item.energy} charge/shot`;
-    if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots`;
+    if(category==='weapons') return `${item.weight} kg · ${item.rate} exposure gain/s · ${item.energy} base charge`;
+    if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
   main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+    ${category==='weapons'?'<p class="gear-note">Hold to build exposure, then release to shoot. Longer exposures store more power and use more charge. Better mounts and autoguiding keep that power concentrated.</p>':''}
     ${!shopping&&category==='filters'?rigFilters(state):`<div class="items">${tabItems.map(item=>{
       const owned=copiesOwned(state,item.id), available=copiesAvailable(state,item.id);
       const equipped=equippedIds.includes(item.id);
@@ -176,7 +177,10 @@ export function renderCombat(main,region,state) {
       <div class="combat-hud">
         <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
         <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
-        <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}</div>
+        <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
+          <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
+          <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
+        </div>
         <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
       </div>
       ${flightWheel(currentRig(state).loadout)}
@@ -196,7 +200,7 @@ export function renderCombat(main,region,state) {
       </div></div>
     </footer>
   </section>`;
-  const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
+  const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
   const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
@@ -211,6 +215,10 @@ export function renderCombat(main,region,state) {
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
     refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';
     refs.filter.style.color=frame.filter.color;text(refs.filter,frame.filter.name);
+    refs['exposure-meter'].value=frame.exposure;
+    const exposureLabel=frame.queued?'RELEASING':frame.exposure>=maxExposure?'EXPOSURE FULL':'EXPOSURE';
+    text(refs['exposure-readout'],`${exposureLabel} · ${frame.exposure.toFixed(1)} s`);
+    text(refs['guiding-state'],frame.guideInstalled?(frame.guiding?'GUIDING ON':'GUIDING OFF'):'UNGUIDED');
     if(shownPosition!==frame.activePosition) {
       shownPosition=frame.activePosition;
       wheelPositions.forEach(position=>{
@@ -235,6 +243,8 @@ export function renderCombat(main,region,state) {
   function results(success,stats,animate) {
     boss.hidden=true;
     text(refs['battery-label'],'BATTERY');
+    refs['exposure-meter'].value=0;
+    text(refs['exposure-readout'],'EXPOSURE · 0.0 s');
     refs['pause-overlay'].hidden=true;
     refs['combat-toast'].textContent='';
     pauseButton.style.visibility='hidden';

@@ -234,7 +234,7 @@ export function drawProjectile(ctx,shot) {
   ctx.strokeStyle=color;
   ctx.fillStyle=color;
   ctx.shadowColor=color;
-  ctx.shadowBlur=12;
+  ctx.shadowBlur=12+(shot.exposure??0)*5;
   ctx.lineWidth=radius;
   ctx.lineCap='round';
   ctx.beginPath();

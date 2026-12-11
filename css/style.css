@@ -111,3 +111,8 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 .game-difficulty select{padding:5px 7px;border:1px solid #354366;border-radius:6px;background:#151e33;color:var(--text);font:inherit}
 .game-difficulty #bortle-scope{letter-spacing:0;font:10px var(--mono)}
 @media(max-width:720px){.section-head:has(.game-difficulty){flex-wrap:wrap}.game-difficulty{justify-content:start}}
+
+.gear-note{margin:0 0 12px;font-size:13px}
+.exposure-state{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 7px;margin-top:8px}
+.exposure-state small{margin:0}
+#exposure-meter{accent-color:var(--violet,#ad9aff)}

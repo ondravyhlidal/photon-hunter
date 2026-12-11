@@ -21,7 +21,8 @@ To host publicly, upload `index.html`, `css/`, and `js/` together to a static ho
 | W / S or ↑ / ↓ | Slew toward or away from the alignment point or locked GoTo target |
 | A / D or ← / → | Dither left or right relative to the target |
 | Mouse | Align toward the cursor |
-| Hold left mouse | Shoot |
+| Hold, then release left mouse | Build exposure and shoot on release |
+| G | Toggle guiding if autoguiding is equipped |
 | 1–3 or 1–5 | Switch to an assigned position on the installed filter wheel |
 | Q | On GoTo or Heavy mounts, acquire the enemy nearest the cursor or release the current target |
 | Esc or P | Pause or resume |
@@ -57,3 +58,7 @@ Use Players to create or switch profiles. Each profile saves its own photons, ex
 Hα/OIII and SII/OIII dual narrowband filters cover two shield types apiece. Single-band filters deal more damage to their one matching shield type.
 
 Sky Campaign has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (hardest). It changes enemy health and damage in every sector, defaults to Bortle 5, and is saved per player. Constellations keep their Beginner, Medium, and Hard labels and their own enemy lineups. The flight screen fits a bordered 5:3 arena into the game window, with the flight HUD above the field and the controls below it. A translucent boss health bar sits inside the field so its appearance leaves the arena size unchanged. The canvas renders at the display’s pixel density. Enemy group intervals vary within each wave, with shorter gaps when the field is clear. Projectile color follows the selected filter. Refractors show a bright core and diffraction ring, the Newtonian adds spider-vane spikes, and the SCT shows the donut of an obstructed pupil.
+
+### Exposure and tracking
+
+Press the left mouse button to open an exposure, hold for up to 2.5 seconds, then release to shoot. A quick tap gives a low-power snapshot. Longer exposures accumulate more shot power and cost more battery charge when released. Each projectile varies slightly in direction. Mount precision reduces that variation, and tracking quality limits how far a long exposure drifts. Drift spreads the shot wider and weakens the damage of each hit. Autoguiding starts on if fitted, and G toggles it in flight.
