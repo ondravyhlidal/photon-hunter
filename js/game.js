@@ -15,16 +15,10 @@ const randomInterval=(min,max)=>min+Math.random()*(max-min);
 export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const difficulty=bortleLevel(bortle)-defaultBortle;
   const enemyHealth=1+difficulty*.065, enemyDamage=1+difficulty*.085;
-  function fieldSize() {
-    const {width,height}=canvas.getBoundingClientRect();
-    const scale=600/Math.max(1,Math.min(width,height));
-    return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
-  }
-  let {width,height}=fieldSize();
-  canvas.width=width;canvas.height=height;
+  const width=1000,height=600;
   const ctx=canvas.getContext('2d');
   const sky=document.createElement('canvas');
-  sky.width=width;sky.height=height;paintSky(sky,region.id);
+  let pixelRatio=0;
   const mount=byId[loadout.mounts], weapon=byId[loadout.weapons];
   const accessories=new Set(loadout.accessories);
   const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);
@@ -55,22 +49,30 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     input.keys.clear();input.fire=false;
     callbacks.pause(paused);
   }
-  function point(event) {
-    const rect=canvas.getBoundingClientRect();
-    input.pointer.x=(event.clientX-rect.left)*width/rect.width;
-    input.pointer.y=(event.clientY-rect.top)*height/rect.height;
+  let pointerPosition;
+  function alignPointer(rect) {
+    if(!pointerPosition||!rect.width||!rect.height) return;
+    input.pointer.x=(pointerPosition.x-rect.left)*width/rect.width;
+    input.pointer.y=(pointerPosition.y-rect.top)*height/rect.height;
   }
-  listen(window,'resize',()=>{
-    const size=fieldSize();
-    if(width===size.width&&height===size.height) return;
-    for(const entity of [player,input.pointer,...units,...shots,...drops,...particles,defeatedBoss].filter(Boolean)) {
-      entity.x*=size.width/width;
-      entity.y*=size.height/height;
-    }
-    width=canvas.width=sky.width=size.width;
-    height=canvas.height=sky.height=size.height;
-    paintSky(sky,region.id);
-  });
+  function point(event) {
+    pointerPosition={x:event.clientX,y:event.clientY};
+    alignPointer(canvas.getBoundingClientRect());
+  }
+  function syncResolution() {
+    const rect=canvas.getBoundingClientRect();
+    const dpr=window.devicePixelRatio||1;
+    const pixelsWide=Math.max(1,Math.round(rect.width*dpr));
+    const pixelsHigh=Math.max(1,Math.round(rect.height*dpr));
+    alignPointer(rect);
+    if(pixelRatio===dpr&&canvas.width===pixelsWide&&canvas.height===pixelsHigh) return;
+    pixelRatio=dpr;
+    canvas.width=sky.width=pixelsWide;
+    canvas.height=sky.height=pixelsHigh;
+    ctx.setTransform(pixelsWide/width,0,0,pixelsHigh/height,0,0);
+    paintSky(sky,region.id,width,height);
+    draw();
+  }
   listen(canvas,'pointermove',point);
   listen(canvas,'pointerdown',event=>{
     if(event.button!==0) return;
@@ -345,7 +347,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     callbacks.end(success,stats,Boolean(animate));
   }
   function draw(outroProgress=1) {
-    ctx.drawImage(sky,0,0);
+    ctx.drawImage(sky,0,0,width,height);
     ctx.save();ctx.fillStyle='#060b1984';ctx.fillRect(0,0,width,height);
     for(const drop of drops) drawPickup(ctx,drop.x,drop.y+Math.sin(time*8+drop.x)*2,drop.battery);
     for(const shot of shots) drawProjectile(ctx,shot);
@@ -366,6 +368,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(target) {ctx.strokeStyle='#ffecae';ctx.strokeRect(target.x-23,target.y-23,46,46);}
   }
   function frame(now) {
+    if(pixelRatio!==(window.devicePixelRatio||1)) syncResolution();
     const dt=last===null?0:clamp((now-last)/1000,0,.033);
     last=now;
     if(!paused&&!finished) {
@@ -387,6 +390,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     draw();
     raf=requestAnimationFrame(frame);
   }
+  syncResolution();
+  const resizeObserver=new ResizeObserver(syncResolution);
+  resizeObserver.observe(canvas);
   raf=requestAnimationFrame(frame);
-  return {togglePause,dispose(){cancelAnimationFrame(raf);listeners.abort();}};
+  return {togglePause,dispose(){
+    cancelAnimationFrame(raf);
+    resizeObserver.disconnect();
+    listeners.abort();
+  }};
 }

@@ -27,10 +27,11 @@ function randomGenerator(seed) {
   };
 }
 
-export function paintSky(canvas,themeName='atlas') {
+export function paintSky(canvas,themeName='atlas',w=canvas.width,h=canvas.height) {
   const theme=skyThemes[themeName]??skyThemes.atlas;
-  const {width:w,height:h} = canvas;
-  const ctx = canvas.getContext('2d');
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
   const random = randomGenerator(theme.seed);
   const grid = Array.from({length:4096},random);
   const noise = (x,y) => {
@@ -65,6 +66,7 @@ export function paintSky(canvas,themeName='atlas') {
     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
     if(size>.988) star(ctx,x,y,radius*4,'#a9c7ff');
   }
+  ctx.restore();
 }
 
 export function paintCampaignMap(canvas,regions) {

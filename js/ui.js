@@ -170,9 +170,8 @@ function flightWheel(loadout) {
 export function renderCombat(main,region,state) {
   const weapon=byId[currentRig(state).loadout.weapons];
   const wheel=byId[currentRig(state).loadout.wheels];
-  main.innerHTML=`<section class="arena" aria-labelledby="mission-title">
-    <canvas aria-label="Combat arena"></canvas>
-    <div class="flight-top">
+  main.innerHTML=`<section class="flight-layout" aria-labelledby="mission-title">
+    <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="combat-hud">
         <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
@@ -184,17 +183,25 @@ export function renderCombat(main,region,state) {
         ${flightWheel(currentRig(state).loadout)}
         <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
       </div>
+    </header>
+    <div class="arena-stage">
+      <div class="arena">
+        <canvas aria-label="Combat arena"></canvas>
+        <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
+      </div>
     </div>
-    <div id="combat-toast" class="toast"></div>
-    <div class="combat-toolbar">${controls}<div class="actions">
-      <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'♪×':'♪'}</button>
-      <button class="secondary" data-action="pause">Pause</button>
-    </div></div>
-    <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
+    <footer class="flight-footer">
+      <div id="combat-toast" class="toast"></div>
+      <div class="combat-toolbar">${controls}<div class="actions">
+        <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'♪×':'♪'}</button>
+        <button class="secondary" data-action="pause">Pause</button>
+      </div></div>
+    </footer>
   </section>`;
   const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
   const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
+  const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   let shownPosition;
   function text(node,value) { if(node.textContent!==value) node.textContent=value; }
   function hud(frame) {
@@ -223,14 +230,16 @@ export function renderCombat(main,region,state) {
   }
   function pause(paused) {
     refs['pause-overlay'].hidden=!paused;
-    text(main.querySelector('.combat-toolbar [data-action="pause"]'),paused?'Resume':'Pause');
+    pauseButton.style.visibility=paused?'hidden':'';
+    if(paused) refs['pause-overlay'].querySelector('[data-action="pause"]').focus({preventScroll:true});
+    else pauseButton.focus({preventScroll:true});
   }
   function results(success,stats,animate) {
     boss.hidden=true;
     text(refs['battery-label'],'BATTERY');
     refs['pause-overlay'].hidden=true;
     refs['combat-toast'].textContent='';
-    main.querySelector('.combat-toolbar [data-action="pause"]').hidden=true;
+    pauseButton.style.visibility='hidden';
     if(!success) {
       refs['battery-bar'].value=0;
       text(refs.charge,`0 / ${refs['battery-bar'].max}`);
