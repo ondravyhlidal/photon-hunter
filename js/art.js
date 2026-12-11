@@ -122,15 +122,111 @@ export function polygon(ctx,points) {
   ctx.closePath();ctx.fill();ctx.stroke();
 }
 
-export function drawShip(ctx,player) {
-  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
-  ctx.strokeStyle=player.invulnerable>0?'#ffe9a8':'#83f4df';ctx.fillStyle='#153647';
-  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.lineWidth=2;
-  polygon(ctx,[[19,0],[-13,-11],[-8,-4],[-14,0],[-8,4],[-13,11]]);
-  ctx.fillStyle='#dcfffb';ctx.fillRect(-3,-2,9,4);
-  ctx.strokeRect(-15,-8,4,16);
+function opticBarrel(ctx,weapon,simplified=false) {
+  const {length,radius,body,trim,rings}=weapon.instrument;
+  const left=-length/2,right=length/2;
+  const edge=simplified?'#82f0df':'#8fa6c3';
+  const narrow=weapon.shotStyle==='lens'?.78:.92;
+  ctx.lineWidth=simplified?4:1.6;
+  ctx.strokeStyle=edge;
+  const sheen=ctx.createLinearGradient(0,-radius,0,radius);
+  sheen.addColorStop(0,simplified?'#2a6575':'#8291a3');
+  sheen.addColorStop(.28,simplified?'#184153':body);
+  sheen.addColorStop(.72,simplified?'#122b3e':body);
+  sheen.addColorStop(1,'#0c1421');
+  ctx.fillStyle=sheen;
+  polygon(ctx,[[left,-radius*narrow],[left+length*.18,-radius],[right-8,-radius],
+    [right-8,radius],[left+length*.18,radius],[left,radius*narrow]]);
+  if(weapon.shotStyle==='airy'||weapon.shotStyle==='donut') {
+    ctx.fillStyle=simplified?'#163947':'#1f2835';
+    ctx.fillRect(left-12,-radius*.36,12,radius*.72);
+    ctx.strokeRect(left-12,-radius*.36,12,radius*.72);
+  }
+  if(weapon.shotStyle==='spikes') {
+    ctx.fillStyle=simplified?'#204859':'#293441';
+    ctx.fillRect(left+length*.3,-radius-10,23,10);
+    ctx.strokeRect(left+length*.3,-radius-10,23,10);
+  }
+  rings.forEach((position,index)=>{
+    const x=left+length*position;
+    ctx.fillStyle=simplified?'#74cbbf':index===rings.length-1?trim:'#141d2a';
+    ctx.fillRect(x-1.6,-radius,3.2,radius*2);
+    if(!simplified&&index!==rings.length-1) {
+      ctx.fillStyle='#748297';
+      for(let offset=-radius+5;offset<radius;offset+=4) ctx.fillRect(x-2,offset,4,1);
+    }
+  });
+  const glass=ctx.createLinearGradient(0,-radius,0,radius);
+  glass.addColorStop(0,'#a2f9ed');
+  glass.addColorStop(.35,simplified?'#52dbcf':'#527f9a');
+  glass.addColorStop(.8,'#143653');
+  glass.addColorStop(1,'#0b172a');
+  ctx.fillStyle=glass;
+  ctx.beginPath();ctx.ellipse(right-8,0,simplified?5:12,radius*.91,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+  if(weapon.shotStyle==='spikes'||weapon.shotStyle==='donut') {
+    ctx.fillStyle='#142332';
+    ctx.beginPath();ctx.ellipse(right-8,0,simplified?2.3:4,radius*.3,0,0,Math.PI*2);ctx.fill();
+  }
+}
+
+export function paintOpticIllustration(canvas,weapon) {
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  ctx.translate(canvas.width/2,canvas.height/2);
+  const tilt=.30;
+  const {length,radius}=weapon.instrument;
+  const scale=Math.min(1.75,(canvas.height-20)/(length*Math.sin(tilt)+radius*2+10));
+  ctx.scale(scale,scale);
+  ctx.rotate(-tilt);
+  ctx.shadowColor='#080c14';ctx.shadowBlur=15;
+  opticBarrel(ctx,weapon);
   ctx.restore();
 }
+
+const mountHulls={
+  tracker:[[-17,-10],[-8,-10],[3,-5],[13,0],[3,5],[-8,10],[-17,10],[-13,0]],
+  goto:[[-17,-13],[-5,-13],[5,-8],[13,0],[5,8],[-5,13],[-17,13],[-12,0]],
+  heavy:[[-20,-15],[-7,-15],[-2,-10],[10,-10],[15,0],[10,10],[-2,10],[-7,15],[-20,15],[-16,0]]
+};
+
+export function drawShip(ctx,player,mount,weapon) {
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
+  const light=player.invulnerable>0?'#ffe9a8':'#83f4df';
+  ctx.strokeStyle=light;ctx.fillStyle='#153647';
+  ctx.shadowColor=light;ctx.shadowBlur=9;ctx.lineWidth=1.6;
+  polygon(ctx,mountHulls[mount.id]);
+  ctx.fillStyle=light;
+  const runner=mount.id==='heavy'?11:mount.id==='goto'?9:7;
+  ctx.fillRect(-15,-runner,5,1.6);
+  ctx.fillRect(-15,runner-1.6,5,1.6);
+  ctx.translate(17-weapon.instrument.length*.13,0);
+  ctx.scale(.26,.26);
+  opticBarrel(ctx,weapon,true);
+  ctx.restore();
+}
+
+export function drawSatelliteTrail(ctx,enemy,time) {
+  if(!enemy.trail?.length) return;
+  ctx.save();
+  ctx.strokeStyle=enemy.def.trailColor;
+  ctx.shadowColor=enemy.def.trailColor;
+  ctx.lineCap='round';
+  for(let i=0;i<enemy.trail.length;i++) {
+    const from=enemy.trail[i],to=enemy.trail[i+1]??enemy;
+    const strength=Math.max(0,1-(time-from.time)/.65);
+    ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);
+    ctx.globalAlpha=strength*.26;
+    ctx.shadowBlur=12;
+    ctx.lineWidth=3+strength*9;
+    ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.globalAlpha=strength*.64;
+    ctx.lineWidth=1+strength*2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawEnemy(ctx,e,time) {
   const {kind,def} = e;
   ctx.save();ctx.translate(e.x,e.y);

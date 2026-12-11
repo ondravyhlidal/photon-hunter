@@ -1,7 +1,7 @@
 import {byId, maxExposure, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawShip, paintSky} from './art.js';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -133,7 +133,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const maxHp=def.hp*(elite?4.7:1)*enemyHealth;
     for(let i=0;i<(elite?1:def.count);i++) {
       units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
-        size:def.size*(elite?1.35:1),phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite});
+        size:def.size*(elite?1.35:1),phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite,trail:def.trailColor?[]:null});
     }
   }
   function updateWaves() {
@@ -276,6 +276,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       enemy.x=clamp(enemy.x+enemy.vx*dt,18,width-18);
       enemy.y=clamp(enemy.y+enemy.vy*dt,18,height-18);
       enemy.angle=heading;
+      if(enemy.trail) {
+        const lastPoint=enemy.trail.at(-1);
+        if(!lastPoint||time-lastPoint.time>=.035) {
+          enemy.trail.push({x:enemy.x,y:enemy.y,time});
+          if(time-enemy.trail[0].time>.65) enemy.trail.shift();
+        }
+      }
       enemy.covered=!enemy.shield&&units.some(other=>other.kind==='tower'&&other.hp>0&&distance(other,enemy)<162);
       if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:15,kind==='cloud');
       if(!def.fire) continue;
@@ -380,6 +387,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function draw(outroProgress=1) {
     ctx.drawImage(sky,0,0,width,height);
     ctx.save();ctx.fillStyle='#060b1984';ctx.fillRect(0,0,width,height);
+    for(const unit of units) drawSatelliteTrail(ctx,unit,time);
     for(const drop of drops) drawPickup(ctx,drop.x,drop.y+Math.sin(time*8+drop.x)*2,drop.battery);
     for(const shot of shots) drawProjectile(ctx,shot);
     ctx.shadowBlur=0;
@@ -388,7 +396,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     }
     ctx.restore();
     for(const unit of units) drawEnemy(ctx,unit,time);
-    drawShip(ctx,player);
+    drawShip(ctx,player,mount,weapon);
     if(finished) {
       if(defeatedBoss&&outroProgress<1) drawBossDefeat(ctx,defeatedBoss,outroProgress,time);
       return;

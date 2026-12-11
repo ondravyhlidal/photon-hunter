@@ -1,7 +1,7 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
-import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
+import {paintCampaignMap,paintConstellation,paintOpticIllustration,paintSky} from './art.js';
 import {constellations} from './constellations.js';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
@@ -112,9 +112,14 @@ export function renderGear(main,screen,state,category,notice) {
       const button=shopping?(item.id==='clear'?'Open position':locked?'Level locked':state.photons<item.price?'Need more photons':owned?'Buy another':'Buy'):(equipped?'Remove':available?'Equip':'On another rig');
       const disabled=shopping?(item.id==='clear'||locked||state.photons<item.price):(!equipped&&available<=0);
       const detail=item.id==='clear'?'ALWAYS AVAILABLE':shopping?`LVL ${item.level} · ${item.price} PHOTONS`:equipped?'EQUIPPED':available?'AVAILABLE':'RESERVED';
-      return `<article class="item"><div class="card-kicker">${detail}</div><h3>${item.name}</h3><p>${item.description}</p><small>${stats(item)}${item.id==='clear'?'':` · ${owned} owned · ${available} free`}</small><button class="${disabled?'secondary':'primary'}" data-item="${item.id}" ${disabled?'disabled':''}>${button}</button></article>`;
+      const illustration=item.instrument?`<canvas class="optic-illustration" width="480" height="192" data-optic-art="${item.id}" role="img" aria-label="Illustration of the ${item.instrument.name}"></canvas>`:'';
+      const model=item.instrument?`<strong class="optic-model">${item.instrument.name}</strong>`:'';
+      return `<article class="item"><div class="card-kicker">${detail}</div>${illustration}<h3>${item.name}</h3>${model}<p>${item.description}</p><small>${stats(item)}${item.id==='clear'?'':` · ${owned} owned · ${available} free`}</small><button class="${disabled?'secondary':'primary'}" data-item="${item.id}" ${disabled?'disabled':''}>${button}</button></article>`;
     }).join('') || '<p>No owned items in this category.</p>'}</div>`}
     <p class="notice" role="status">${notice}</p>`;
+  for(const canvas of main.querySelectorAll('[data-optic-art]')) {
+    paintOpticIllustration(canvas,byId[canvas.dataset.opticArt]);
+  }
   if(!shopping) {
     const picker=main.querySelector('#active-rig');
     state.rigs.forEach((rig,index)=>picker.add(new Option(rig.name,String(index),false,index===state.activeRig)));

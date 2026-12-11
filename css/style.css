@@ -116,3 +116,6 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 .exposure-state{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 7px;margin-top:8px}
 .exposure-state small{margin:0}
 #exposure-meter{accent-color:var(--violet,#ad9aff)}
+
+.optic-illustration{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at 48% 47%,#25344c,#151e31 56%,#0b1120)}
+.optic-model{color:var(--cyan);font-size:12px;font-weight:650}

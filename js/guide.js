@@ -4,7 +4,7 @@ import {enemies} from './enemies.js';
 const descriptions={
   pixel:'Tiny sensor defects with a grudge. They rush in packs and try to run straight into your mount.',
   dust:'Slow, stubborn clumps of space dust. Give them room before they drift into ramming range.',
-  satellite:'They swoop past in formation, peel away at close range, and fire as they pass.',
+  satellite:'They swoop past in formation, leaving glowing flight trails. They peel away at close range and fire as they pass.',
   cloud:'Their purple shots fog your optics and lower damage for a few seconds. A dew heater keeps your optics clear.',
   tower:'A stationary floodlight that shoots and shields nearby enemies. A light pollution filter cuts through the glow.',
   hydrogen:'An orbiting guardian that fires three bolts at a time. H-alpha punches through its red shield.',

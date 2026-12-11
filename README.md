@@ -62,3 +62,5 @@ Sky Campaign has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (ha
 ### Exposure and tracking
 
 Press the left mouse button to open an exposure, hold for up to 2.5 seconds, then release to shoot. A quick tap gives a low-power snapshot. Longer exposures accumulate more shot power and cost more battery charge when released. Each projectile varies slightly in direction. Mount precision reduces that variation, and tracking quality limits how far a long exposure drifts. Drift spreads the shot wider and weakens the damage of each hit. Autoguiding starts on if fitted, and G toggles it in flight.
+
+Each optic names a real instrument with a stylized illustration. Mounts and optics change the ship silhouette in flight. Starlink Satellites leave short glowing trails behind their turns.

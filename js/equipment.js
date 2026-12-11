@@ -1,12 +1,12 @@
 export const maxExposure=2.5;
 
 export const weapons = [
-  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, shotStyle:'lens', ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, description:'Three wide beams for hot-pixel cleanup.'},
-  {id:'lens135', name:'135 mm f/2.8 lens', focal:135, shotStyle:'lens', ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, description:'Fast twin beams for satellite formations.'},
-  {id:'lens200', name:'200 mm f/2.8 lens', focal:200, shotStyle:'lens', ratio:2.8, weight:1.3, transmission:.95, rate:6.5, energy:.35, level:3, price:350, description:'Tighter twin beams with extra reach.'},
-  {id:'refractor', name:'400 mm f/5 refractor', focal:400, shotStyle:'airy', ratio:5, weight:2.5, transmission:.96, rate:5, energy:.44, level:4, price:650, description:'A focused bolt with strong armor penetration.'},
-  {id:'newtonian', name:'800 mm f/4 Newtonian', focal:800, shotStyle:'spikes', ratio:4, weight:8, transmission:.85, rate:3.4, energy:.74, level:6, price:1200, description:'Heavy single-target optics with high impact.'},
-  {id:'sct', name:'1500 mm f/10 SCT', focal:1500, shotStyle:'donut', ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, description:'A long-range armor breaker with a slow cadence.'}
+  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, shotStyle:'lens', ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, instrument:{name:'Canon EF 50mm f/1.8 STM', length:78, radius:24, body:'#333b46', trim:'#9aa5ae', rings:[.34,.66]}, description:'Three wide beams for hot-pixel cleanup.'},
+  {id:'lens135', name:'135 mm f/2.8 lens', focal:135, shotStyle:'lens', ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, instrument:{name:'Carl Zeiss Sonnar T* 135mm f/2.8', length:109, radius:25, body:'#363e48', trim:'#c59b67', rings:[.29,.49,.79]}, description:'Fast twin beams for satellite formations.'},
+  {id:'lens200', name:'200 mm f/2.8 lens', focal:200, shotStyle:'lens', ratio:2.8, weight:1.3, transmission:.95, rate:6.5, energy:.35, level:3, price:350, instrument:{name:'Canon EF 200mm f/2.8L II USM', length:135, radius:27, body:'#272e37', trim:'#f05e63', rings:[.31,.53,.88]}, description:'Tighter twin beams with extra reach.'},
+  {id:'refractor', name:'400 mm f/5 refractor', focal:400, shotStyle:'airy', ratio:5, weight:2.5, transmission:.96, rate:5, energy:.44, level:4, price:650, instrument:{name:'Sky-Watcher StarTravel 80', length:151, radius:27, body:'#27354a', trim:'#82d8c6', rings:[.22,.8]}, description:'A focused bolt with strong armor penetration.'},
+  {id:'newtonian', name:'800 mm f/4 Newtonian', focal:800, shotStyle:'spikes', ratio:4, weight:8, transmission:.85, rate:3.4, energy:.74, level:6, price:1200, instrument:{name:'Sky-Watcher Quattro 200P', length:168, radius:34, body:'#343c47', trim:'#69cdbf', rings:[.28,.65,.92]}, description:'Heavy single-target optics with high impact.'},
+  {id:'sct', name:'1500 mm f/10 SCT', focal:1500, shotStyle:'donut', ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, instrument:{name:'Celestron C6 XLT', length:112, radius:35, body:'#b85c32', trim:'#f3a277', rings:[.13,.83]}, description:'A long-range armor breaker with a slow cadence.'}
 ];
 export const mounts = [
   {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, precision:.78, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light, responsive manual mount. Longer exposures drift more on its basic tracking.'},
