@@ -1,4 +1,4 @@
-import {byId, filters} from './equipment.js';
+import {byId, payload, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawShip, paintSky} from './art.js';
 
@@ -7,7 +7,7 @@ const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
 const distance=(a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
 const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
-const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','1','2','3','4','escape','p']);
+const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','1','2','3','4','5','escape','p']);
 const waveSpawns=[0,10,20,30];
 
 export function createGame(canvas,region,loadout,audio,callbacks) {
@@ -23,14 +23,17 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   const units=[], shots=[], drops=[], particles=[];
   const listeners=new AbortController();
   const listen=(target,type,fn) => target.addEventListener(type,fn,{signal:listeners.signal});
-  const mass=[weapon,...loadout.filters.map(id=>byId[id]),...loadout.accessories.map(id=>byId[id])].reduce((sum,item)=>sum+item.weight,0);
+  const mass=payload(loadout);
+  const positions=wheelFilters(loadout);
   const drain=loadout.accessories.reduce((sum,id)=>sum+(byId[id].energy??0),0);
   const speed=mount.speed/(1+mass*.065);
   const volleys=weapon.focal<100?3:weapon.focal<=200?2:1;
   const spread=.24*Math.sqrt(50/weapon.focal);
   const damage=(8.5+Math.sqrt(weapon.focal)*.9+23/weapon.ratio)*weapon.transmission/(volleys===1?1:volleys===2?1.27:1.75);
   const stats={kills:0, photons:0,xp:0, time:0};
-  let activeFilter=byId.clear,wave=0,sequence=0,waveTime=0,target=null;
+  let activePosition=positions.findIndex(Boolean);
+  let activeFilter=positions[activePosition]??byId[loadout.fixedFilter];
+  let wave=0,sequence=0,waveTime=0,target=null;
   let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
 
   let defeatedBoss, ending;
@@ -69,10 +72,15 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
       else message('GoTo · No targets in frame.');
     }
-    const filter=filters[Number(key)-1];
-    if(filter&&!event.repeat) {
-      if(filter.id==='clear'||loadout.filters.includes(filter.id)) activeFilter=filter;
-      else message('Filter unavailable · Configure it in the loadout.');
+    const index=Number(key)-1;
+    if(!event.repeat&&Number.isInteger(index)) {
+      if(!positions.length) message('Fixed filter · Fit a wheel to switch in flight.');
+      else if(index>=positions.length) message('This wheel has no such position.');
+      else if(!positions[index]) message(`Position ${index+1} is empty.`);
+      else {
+        activePosition=index;
+        activeFilter=positions[index];
+      }
     }
   });
   listen(window,'keyup',event=>input.keys.delete(event.key.toLowerCase()));
@@ -322,7 +330,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       return;
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
-    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,wave:wave+1,boss,filter:activeFilter,
+    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,wave:wave+1,boss,filter:activeFilter,activePosition,
       toast:time<toastUntil?toast:'',waveTime,time});
     draw();
     raf=requestAnimationFrame(frame);

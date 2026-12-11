@@ -1,11 +1,14 @@
 const key = 'photon-hunter-v1';
 const initial = () => ({xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
-  loadout:{weapons:'lens50', mounts:'tracker', filters:[], accessories:[]}});
+  loadout:{weapons:'lens50', mounts:'tracker', fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]}});
 export function load() {
   const fresh = initial();
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    return saved ? {...fresh,...saved,loadout:{...fresh.loadout,...saved.loadout}} : fresh;
+    if(!saved) return fresh;
+    const {filters:legacyFilters,...rig}=saved.loadout??{};
+    const loadout={...fresh.loadout,...rig,fixedFilter:rig.fixedFilter??legacyFilters?.[0]??'clear'};
+    return {...fresh,...saved,loadout};
   } catch { return fresh; }
 }
 export function save(state) {

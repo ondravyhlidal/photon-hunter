@@ -4,7 +4,7 @@ import {byId} from './equipment.js';
 import {createGame} from './game.js';
 import {openGuide} from './guide.js';
 import {experience,load,save} from './storage.js';
-import {changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
 
 const state=load();
 const main=document.querySelector('#main');
@@ -55,6 +55,14 @@ function launch(region) {
     }
   });
 }
+main.addEventListener('change',event=>{
+  const position=event.target.dataset.filterPosition;
+  if(screen!=='loadout'||position===undefined) return;
+  notice=changeFilter(state,position,event.target.value);
+  save(state);
+  navigate(screen);
+  main.querySelector(`[data-filter-position="${position}"]`).focus({preventScroll:true});
+});
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button) return;

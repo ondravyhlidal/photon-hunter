@@ -23,11 +23,22 @@ export const accessories = [
   {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Maintains tracking on a GoTo target and corrects aiming error.'},
   {id:'focus', name:'Electronic focuser', weight:.35, energy:.14, level:7, price:525, description:'Reduces shot dispersion around each beam.'}
 ];
-export const catalog = {weapons, mounts, filters, accessories};
-export const labels = {weapons:'Optics', mounts:'Mounts', filters:'Filters', accessories:'Accessories'};
+export const wheels = [
+  {id:'small-wheel', name:'Small filter wheel', positions:3, weight:.25, level:2, price:110, description:'Switch between three numbered positions in flight.'},
+  {id:'large-wheel', name:'Large filter wheel', positions:5, weight:.45, level:4, price:260, description:'Switch between five numbered positions in flight.'}
+];
+export const catalog = {weapons, mounts, filters, wheels, accessories};
+export const labels = {weapons:'Optics', mounts:'Mounts', filters:'Filters', wheels:'Filter wheels', accessories:'Accessories'};
 export const byId = Object.fromEntries(Object.values(catalog).flat().map(item => [item.id,item]));
+export function wheelFilters(loadout) {
+  const capacity=byId[loadout.wheels]?.positions??0;
+  return Array.from({length:capacity},(_,index)=>byId[loadout.wheelSlots[index]]??null);
+}
 export function payload(loadout) {
-  return [loadout.weapons, ...loadout.filters, ...loadout.accessories].reduce((sum,id) => sum + byId[id].weight,0);
+  const optics=loadout.wheels
+    ? [loadout.wheels,...wheelFilters(loadout).filter(Boolean).map(filter=>filter.id)]
+    : [loadout.fixedFilter];
+  return [loadout.weapons, ...optics, ...loadout.accessories].reduce((sum,id) => sum + byId[id].weight,0);
 }
 export function fits(loadout) {
   const mount = byId[loadout.mounts];

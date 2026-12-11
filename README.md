@@ -22,14 +22,14 @@ To host publicly, upload `index.html`, `css/`, and `js/` together to a static ho
 | A / D or ← / → | Strafe left or right relative to the aim |
 | Mouse | Aim |
 | Hold left mouse | Fire |
-| 1–4 | Select No filter, Light pollution, H-alpha, or OIII |
+| 1–3 or 1–5 | Switch to an assigned position on the installed filter wheel |
 | Q | On GoTo or Heavy mounts, acquire the enemy nearest the cursor or release the current target |
 | Esc or P | Pause or resume |
 | ♪ in the header | Toggle sound |
 
 Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, firing, movement and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
 
-Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and equip owned gear in Loadout. No filter is always available. Equip purchased filters in Loadout before using their shortcuts. Filters and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
+Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rig. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
 
 ## Project structure
 
@@ -45,3 +45,7 @@ Earn experience by defeating enemies and completing missions. Spend photons in E
 Progress belongs to the current browser and origin. Clearing site data resets progress. If localStorage is blocked, play remains available with in-memory progress for the current page. Full touch controls are future work. The interface scales to narrow displays, and combat reads a separate input state that can accept a virtual stick and fire controls. Combat currently requires a keyboard and pointing device. Mission length depends on enemy clear times, with the early missions paced around two minutes and the final fight typically taking longer.
 
 Each campaign sector has a Field guide button with illustrated enemies, bosses, and pickups. After a boss falls, the defeat animation plays in the arena before the flight report appears over the field. The reduced-motion setting skips the animation.
+
+### Filters and wheels
+
+In Rig → Filters, select one fixed filter for the whole mission or assign owned filters to numbered positions on an installed wheel. The small wheel has three positions and the large wheel has five. The first assigned position is active at launch. During a mission, the numbered wheel and its legend show assigned filters and highlight the active position. “No filter” is an assignable open position. An unassigned position cannot be selected in flight. Existing saves preserve owned gear and use the first previously equipped filter as the fixed filter.
