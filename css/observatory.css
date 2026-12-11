@@ -70,7 +70,7 @@ body:not(.combat-mode) .top-stats .icon {
   background: #101a27;
 }
 body:not(.combat-mode) .profile-telemetry { min-width: 154px; }
-body:not(.combat-mode) #header-xp { display: block; width: 100%; height: 5px; margin-top: 5px; }
+body:not(.combat-mode) #header-xp { display: block; width: 100%; height: 5px; margin-top: 5px; accent-color: var(--cyan); }
 body:not(.combat-mode) #wallet { white-space: nowrap; }
 body:not(.combat-mode) #wallet b { color: var(--amber); }
 body:not(.combat-mode) .rank-name { color: var(--soft); }
@@ -248,23 +248,6 @@ body:not(.combat-mode) :is(.rig-picker,.filter-setup) :is(select,input) { border
 body:not(.combat-mode) .field-guide canvas { border-radius: 0; background: #0b1623; }
 body:not(.combat-mode) .hero { border: 1px solid #456274; }
 
-progress.segmented {
-  --steps: repeating-linear-gradient(90deg,currentColor 0 8px,transparent 8px 11px);
-  --track: #263c50;
-  --fill: #92d8d1;
-  appearance: none;
-  border: 0;
-  background: none;
-  border-radius: 0;
-}
-progress.segmented::-webkit-progress-bar { background: var(--steps); color: var(--track); }
-progress.segmented::-webkit-progress-value { background: var(--steps); color: var(--fill); }
-progress.segmented::-moz-progress-bar { background: var(--steps); color: var(--fill); }
-@supports (-moz-appearance:none) { progress.segmented { background: var(--steps); color: var(--track); } }
-progress.segmented#exposure-meter { --fill: #ad9aff; }
-progress.segmented#thermal-meter { --fill: #8fe4ff; }
-progress.segmented#flat-meter { --fill: #ffc975; }
-
 @media (prefers-reduced-motion:no-preference) {
   body:not(.combat-mode) .pin.selected .pin-dot,
   body:not(.combat-mode) .console-switchboard nav button.active { animation: instrument-ready .23s ease-out both; }
@@ -285,8 +268,8 @@ progress.segmented#flat-meter { --fill: #ffc975; }
   body:not(.combat-mode) .top-stats { gap: 4px; }
   body:not(.combat-mode) .top-stats > .telemetry,body:not(.combat-mode) .top-stats .icon { padding: 5px; }
   .console-rig { display: none; }
-  .console-switchboard nav { display: grid; width: 100%; grid-template-columns: 1.2fr 1.35fr .7fr .8fr; }
-  .console-switchboard nav button { min-height: 41px; padding: 5px 3px; gap: 3px; font-size: 9px; letter-spacing: 0; }
+  .console-switchboard nav { display: grid; width: 100%; grid-template-columns: .85fr 1.1fr 1.25fr 1.2fr; }
+  .console-switchboard nav button { min-height: 41px; padding: 5px 3px; gap: 3px; font-size: 9px; letter-spacing: 0; white-space: normal; line-height: 1.2; }
   .console-switchboard svg { width: 12px; height: 12px; }
   body:not(.combat-mode) .heading { min-height: 0; margin-bottom: 14px; }
   body:not(.combat-mode) .map { height: 238px; }
@@ -306,4 +289,34 @@ progress.segmented#flat-meter { --fill: #ffc975; }
   body:not(.combat-mode) .brand .logo { width: 27px; height: 27px; }
   body:not(.combat-mode) .top-stats { font-size: 9px; }
   .console-switchboard nav button svg { display: none; }
+}
+
+
+.manifest-title { margin: 0 0 9px; font-size: 15px; }
+.game-difficulty #system-config-label { color: var(--cyan); letter-spacing: .04em; }
+.combat-mode .flight-layout { padding: 6px 8px; gap: 5px; }
+.combat-mode .mission-strip { margin-bottom: 4px; gap: 8px; }
+.combat-mode .mission-strip h1 { font-size: clamp(14px,1.6vw,20px); }
+.combat-mode .arena { border-radius: 0; box-shadow: none; }
+.combat-mode :is(.metric,.flight-wheel,.boss,.result-card,.combat-toolbar button,.overlay button,.result-card button) { border-radius: 0; }
+.flight-rack { display: grid; gap: 6px; grid-template-columns: minmax(0,1fr); align-items: start; }
+.flight-rack.has-wheel { grid-template-columns: minmax(0,1fr) minmax(130px,21%); }
+.combat-mode .combat-hud { gap: 5px; margin: 0; }
+.combat-mode .metric { padding: 4px 7px; font-size: 11px; }
+.combat-mode .metric small { font-size: 9px; margin-bottom: 1px; }
+.combat-mode .metric progress { height: 5px; margin-top: 2px; }
+.combat-mode .metric :is(.camera-readout,.shield-label) { margin-top: 3px; }
+.combat-mode .exposure-state { gap: 2px 6px; margin-top: 3px; }
+.combat-mode .flight-wheel { width: 100%; max-width: none; gap: 6px; padding: 4px 6px; }
+.combat-mode .flight-wheel h2 { font-size: 10px; margin-bottom: 2px; }
+.combat-mode .flight-wheel ul { gap: 1px 3px; }
+.combat-mode .flight-wheel li { padding: 1px 2px; font-size: 9px; }
+.combat-mode .wheel-face { width: 36px; height: 36px; }
+.combat-mode .wheel-position { width: 10px; height: 10px; font-size: 7px; }
+.combat-mode .toast { min-height: 13px; margin-bottom: 1px; font-size: 10px; }
+.combat-mode .combat-toolbar button { padding: 5px 9px; font-size: 12px; }
+.observation-status { font: 600 clamp(13px,2vw,17px) system-ui,sans-serif; margin-top: 5px; color: var(--cyan); }
+@media (max-width: 760px) {
+  .flight-rack.has-wheel { grid-template-columns: minmax(0,1fr); }
+  .combat-mode .mission-strip { gap: 3px 7px; }
 }

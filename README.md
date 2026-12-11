@@ -30,7 +30,7 @@ To host publicly, upload `index.html`, `css/`, `js/`, and `fonts/` together to a
 
 Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, shooting, slewing, dithering, and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
 
-Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rigs. Your first rig can be renamed in Rigs. Levels 3, 5, and 7 each unlock one additional preset slot. Create an empty rig, equip a mount and optic, and select which rig to fly. Each installed item reserves one owned copy, even on an inactive rig. Buy additional copies in Equipment Shop or remove an item from another rig to free it. The open No filter position is built in. Older saves that shared gear keep the active rig first and release conflicting assignments from the other rigs. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
+Earn experience by defeating enemies and completing missions. Spend photons in Optical Armory and assemble your rig from owned gear on the Engineering Deck. Your first rig can be renamed on the Engineering Deck. Levels 3, 5, and 7 each unlock one additional preset slot. Create an empty rig, equip a mount and optic, and select which rig to fly. Each installed item reserves one owned copy, even on an inactive rig. Buy additional copies in Optical Armory or remove an item from another rig to free it. The open No filter position is built in. Older saves that shared gear keep the active rig first and release conflicting assignments from the other rigs. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
 
 ## Project structure
 
@@ -49,15 +49,15 @@ Each campaign sector has a Field guide button with illustrated enemies, bosses, 
 
 ### Filters and wheels
 
-In Rigs → Filters, select one fixed filter for the whole mission or assign owned filters to numbered positions on an installed wheel. The small wheel has three positions and the large wheel has five. The first assigned position is active at launch. During a mission, the numbered wheel and its legend show assigned filters and highlight the active position. “No filter” is an assignable open position. An unassigned position cannot be selected in flight. Existing saves preserve owned gear and use the first previously equipped filter as the fixed filter.
+In Engineering Deck → Filters, select one fixed filter for the whole mission or assign owned filters to numbered positions on an installed wheel. The small wheel has three positions and the large wheel has five. The first assigned position is active at launch. During a mission, the numbered wheel and its legend show assigned filters and highlight the active position. “No filter” is an assignable open position. An unassigned position cannot be selected in flight. Existing saves preserve owned gear and use the first previously equipped filter as the fixed filter.
 
 ### Local players
 
-Use Players to create or switch profiles. Each profile saves its own photons, experience, sectors, equipment, and rigs in this browser. An existing single-player save becomes Player 1. Restart progress keeps the player name and sound setting and returns that profile to level 1 with starter gear. Removing a player deletes that profile, and removing the last profile opens a fresh Player 1.
+Use Observer Registry to create or switch profiles. Each profile saves its own photons, experience, sectors, equipment, and rigs in this browser. An existing single-player save becomes Player 1. Restart progress keeps the player name and sound setting and returns that profile to level 1 with starter gear. Removing a player deletes that profile, and removing the last profile opens a fresh Player 1.
 
 Hα/OIII and SII/OIII dual narrowband filters cover two shield types apiece. Single-band filters deal more damage to their one matching shield type.
 
-Sky Campaign has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (hardest). It changes enemy health and damage in every sector, defaults to Bortle 5, and is saved per player. Constellations keep their Beginner, Medium, and Hard labels and their own enemy lineups. The flight screen fits a bordered 5:3 arena into the game window, with the flight HUD above the field and the controls below it. A translucent boss health bar sits inside the field so its appearance leaves the arena size unchanged. The canvas renders at the display’s pixel density. Enemy group intervals vary within each wave, with shorter gaps when the field is clear. Projectile color follows the selected filter. Refractors show a bright core and diffraction ring, the Newtonian adds spider-vane spikes, and the SCT shows the donut of an obstructed pupil.
+Sky Atlas has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (hardest). It changes enemy health and damage in every sector, defaults to Bortle 5, and is saved per player. Constellations keep their Beginner, Medium, and Hard labels and their own enemy lineups. The flight screen fits a bordered 5:3 arena into the game window, with the flight HUD above the field and the controls below it. A translucent boss health bar sits inside the field so its appearance leaves the arena size unchanged. The canvas renders at the display’s pixel density. Enemy group intervals vary within each wave, with shorter gaps when the field is clear. Projectile color follows the selected filter. Refractors show a bright core and diffraction ring, the Newtonian adds spider-vane spikes, and the SCT shows the donut of an obstructed pupil.
 
 ### Exposure and tracking
 
@@ -73,7 +73,7 @@ Hot and Dark Pixels damage rigs on contact. Active Cooling fits an accessory slo
 
 ### Ground power supplies
 
-Choose a battery under Rigs → Power supplies. The standard supply holds 175 charge. The Larger battery holds 230, the Big Power Bank holds 285, and the Field Power Station holds 350. Ground supplies use no payload weight or accessory slot. Each rig can reserve one owned power supply. Previously installed Larger batteries move to the power slot automatically.
+Choose a battery under Engineering Deck → Power supplies. The standard supply holds 175 charge. The Larger battery holds 230, the Big Power Bank holds 285, and the Field Power Station holds 350. Ground supplies use no payload weight or accessory slot. Each rig can reserve one owned power supply. Previously installed Larger batteries move to the power slot automatically.
 
 ### Faster mounts
 

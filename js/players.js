@@ -25,7 +25,7 @@ function confirmPlayer(container,player,action,onAction,lastPlayer) {
 
 export function renderPlayers(main,roster,activeId,onAction,notice) {
   main.innerHTML=`<div class="heading"><div><div class="eyebrow">OBSERVATORY</div>
-    <h1 id="players-title" tabindex="-1">Players</h1><p>Each player has their own campaign progress, equipment, and rigs.</p>
+    <h1 id="players-title" tabindex="-1">Observer Registry</h1><p>Each player has their own campaign progress, equipment, and rigs.</p>
     </div></div>
     <form class="surface rig-picker player-form">
       <div><label for="player-name">New player name</label><input id="player-name" name="name" maxlength="28" required></div>

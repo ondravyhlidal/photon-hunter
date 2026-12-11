@@ -13,7 +13,7 @@ const status = (region,state) => state.conquered.includes(region.id)?'Conquered'
 
 export function renderCampaign(main,state,selected) {
   const ready=canFly(currentRig(state).loadout);
-  main.innerHTML=heading('Star atlas / J2000','Sky Campaign','Select a constellation to plan your next observation.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Select a constellation to plan your next observation.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
     `<section class="map" aria-label="Campaign star map">
       <canvas class="map-sky" width="1200" height="460" aria-hidden="true"></canvas>
       ${regions.map(region=>`<canvas class="sector-chart" width="312" height="230" data-chart="${region.id}" style="left:${region.x}%;top:calc(${region.y}% - 24px)" role="img" aria-label="${constellations[region.id].name}"></canvas>`).join('')}
@@ -23,7 +23,7 @@ export function renderCampaign(main,state,selected) {
       <span class="map-scale">NORTH UP · EAST LEFT <span>✦ J2000</span></span>
     </section>
     <div class="section-head"><h2>Mission sectors</h2>
-      <div class="game-difficulty"><label for="game-bortle">Game difficulty</label>
+      <div class="game-difficulty" role="group" aria-labelledby="system-config-label"><span id="system-config-label">System Configuration</span><label for="game-bortle">Game difficulty</label>
         <select id="game-bortle" aria-describedby="bortle-scope">
           ${bortleLevels.map(level=>`<option value="${level}" ${level===bortleLevel(state.bortle)?'selected':''}>Bortle ${level}${level===1?' · Easiest':level===9?' · Hardest':''}</option>`).join('')}
         </select>
@@ -40,7 +40,7 @@ export function renderCampaign(main,state,selected) {
 }
 
 export function renderHome(main) {
-  main.innerHTML=`<section class="surface hero"><canvas width="1200" height="600" aria-hidden="true"></canvas><div class="eyebrow">DEEP SKY ARCADE</div><h1>Photon <span class="accent">Hunter</span></h1><p>The universe is tired of being photographed. Mount your optics, fight back, and take back the night sky.</p><div class="actions"><button class="primary" data-screen="campaign">Open Sky Campaign →</button><button class="secondary" data-screen="loadout">View rigs</button></div>${controls}</section>`;
+  main.innerHTML=`<section class="surface hero"><canvas width="1200" height="600" aria-hidden="true"></canvas><div class="eyebrow">DEEP SKY ARCADE</div><h1>Photon <span class="accent">Hunter</span></h1><p>The universe is tired of being photographed. Mount your optics, fight back, and take back the night sky.</p><div class="actions"><button class="primary" data-screen="campaign">Open Sky Atlas →</button><button class="secondary" data-screen="loadout">Engineering Deck</button></div>${controls}</section>`;
   paintSky(main.querySelector('canvas'));
 }
 
@@ -123,8 +123,8 @@ export function renderGear(main,screen,state,category,notice) {
     if(category==='power') return `${item.capacity} charge · 0 kg payload`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Equipment Shop':'Rigs',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
-    `${shopping?'':rigPicker(state,level)+rigOverview(loadout)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+  main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Optical Armory':'Engineering Deck',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
+    `${shopping?'':rigPicker(state,level)+rigOverview(loadout)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}${shopping?'':'<h2 class="manifest-title">Equipment Manifest</h2>'}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
     ${category==='mounts'?'<p class="gear-note">Travel speeds are for unloaded mounts. Heavier equipment slows travel. Turn times show how quickly the mount can align with the cursor.</p>':''}
     ${category==='power'?`<p class="gear-note">${shopping?'Standard supply':powerFor(loadout).name} · ${shopping?defaultPower.capacity:powerFor(loadout).capacity} charge. Power supplies stay on the ground and use no payload weight or accessory slot.</p>`:''}
     ${category==='cameras'?`<p class="gear-note">${shopping?'Included on every rig':'Active camera'}: ${shopping?integratedCamera.name:cameraFor(loadout).name} · ${cameraStats(shopping?integratedCamera:cameraFor(loadout))}. Higher quantum efficiency captures more signal. Large pixels collect more during long exposures and widen the spread.</p>`:''}
@@ -160,7 +160,7 @@ export function changeGear(state,screen,category,id) {
   if(screen==='shop') {
     if(id==='clear'||state.photons<item.price||experience(state.xp).level<item.level) return '';
     state.photons-=item.price;state.owned.push(id);
-    return `${item.name} purchased. Configure it in Rigs.`;
+    return `${item.name} purchased. Fit it on the Engineering Deck.`;
   }
   if(!state.owned.includes(id)||category==='filters') return '';
   const next={...currentRig(state).loadout};
@@ -212,26 +212,28 @@ export function renderCombat(main,region,state) {
   main.innerHTML=`<section class="flight-layout" aria-labelledby="mission-title">
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
+      <div class="flight-rack${wheel?' has-wheel':''}">
       <div class="combat-hud">
-        <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress class="segmented" id="battery-bar" aria-label="Battery charge"></progress>
+        <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress>
           ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
-            <progress class="segmented" id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
+            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
         </div>
-        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress class="segmented" id="xp-bar" aria-label="Experience progress"></progress></div>
+        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
         <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
           <small class="camera-readout">${camera.name} · ${cameraStats(camera)}</small>
           <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
-          <progress class="segmented" id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
+          <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
         </div>
         <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
       </div>
-      ${flightWheel(currentRig(state).loadout)}
+      ${flightWheel(loadout)}
+      </div>
     </header>
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
         <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
-        <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
+        <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
     <footer class="flight-footer">
@@ -332,14 +334,15 @@ function resultMarkup(region,success,stats,state,defeatLine) {
   const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
     <div class="eyebrow">${region.name.toUpperCase()}</div>
-    <h2 id="flight-results" tabindex="-1">${success?'Sector conquered':'Parking mount...'}</h2>
+    <h2 id="flight-results" tabindex="-1">Observation Log</h2>
+    <h3 class="observation-status">${success?'Sector conquered':'Parking mount...'}</h3>
     <p>${success?defeatLine:'Battery depleted. You kept the photons and experience you earned.'}</p>
     <div class="summary">${metrics.map(([key,value])=>`<div class="metric"><small>${key}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="actions">
       ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.name} →</button>`:''}
       <button class="${success?'secondary':'primary'}" data-launch="${region.id}">${success?'Replay mission':'Retry mission'}</button>
-      <button class="secondary" data-screen="campaign">Sky Campaign</button>
-      <button class="secondary" data-screen="shop">Equipment Shop</button>
+      <button class="secondary" data-screen="campaign">Sky Atlas</button>
+      <button class="secondary" data-screen="shop">Optical Armory</button>
     </div>
   </div>`;
 }
