@@ -1,5 +1,5 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
-import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure} from './equipment.js';
+import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintCampaignMap,paintConstellation,paintOpticIllustration,paintSky} from './art.js';
 import {constellations} from './constellations.js';
@@ -95,15 +95,18 @@ export function renderGear(main,screen,state,category,notice) {
   const shopping=screen==='shop';
   const {loadout}=currentRig(state);
   const {level}=experience(state.xp), mount=byId[loadout.mounts];
-  const equippedIds=[loadout.weapons,loadout.mounts,loadout.wheels,...loadout.accessories];
+  const equippedIds=[loadout.weapons,loadout.mounts,loadout.cameras,loadout.processing,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
     if(category==='weapons') return `${item.weight} kg · ${item.rate} exposure gain/s · ${item.energy} base charge`;
     if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;
+    if(category==='cameras') return `${item.weight} kg · ${cameraStats(item)}`;
+    if(category==='processing') return 'Processing slot · No payload weight';
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
+  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+    ${category==='cameras'?`<p class="gear-note">${shopping?'Included on every rig':'Active camera'}: ${shopping?integratedCamera.name:cameraFor(loadout).name} · ${cameraStats(shopping?integratedCamera:cameraFor(loadout))}. Higher quantum efficiency captures more signal. Large pixels collect more during long exposures and widen the spread.</p>`:''}
     ${category==='weapons'?'<p class="gear-note">Hold to build exposure, then release to shoot. Longer exposures store more power and use more charge. Better mounts and autoguiding keep that power concentrated.</p>':''}
     ${!shopping&&category==='filters'?rigFilters(state):`<div class="items">${tabItems.map(item=>{
       const owned=copiesOwned(state,item.id), available=copiesAvailable(state,item.id);
@@ -142,8 +145,7 @@ export function changeGear(state,screen,category,id) {
   if(!state.owned.includes(id)||category==='filters') return '';
   const next={...currentRig(state).loadout};
   const removed=equippedIn(next,category,id);
-  if(category==='weapons'||category==='mounts') next[category]=removed?null:id;
-  else if(category==='wheels') {
+  if(category==='wheels') {
     next.wheels=next.wheels===id?null:id;
     if(next.wheels) {
       if(next.wheelSlots.slice(item.positions).some(Boolean)) return 'Fit the larger wheel and clear the extra positions first.';
@@ -152,12 +154,18 @@ export function changeGear(state,screen,category,id) {
       next.wheelSlots=['clear'];
       if(copiesAvailable(state,next.fixedFilter,state.activeRig)<=0) next.fixedFilter='clear';
     }
-  } else next[category]=next[category].includes(id)?next[category].filter(value=>value!==id):[...next[category],id];
+  } else if(category==='accessories') {
+    next.accessories=removed?next.accessories.filter(value=>value!==id):[...next.accessories,id];
+  } else next[category]=removed?null:id;
   const conflict=inventoryConflict(state,next);
   if(conflict) return `All copies of ${byId[conflict].name} are reserved on other rigs.`;
   if(!fits(next)) return 'This configuration exceeds your mount payload or accessory slots.';
   currentRig(state).loadout=next;
   return removed?`${item.name} removed.`:`${item.name} equipped.`;
+}
+
+function cameraStats(camera) {
+  return `${Math.round(camera.qe*100)}% QE · ${camera.pixelSize} µm pixels`;
 }
 
 function flightWheel(loadout) {
@@ -174,15 +182,21 @@ function flightWheel(loadout) {
 }
 
 export function renderCombat(main,region,state) {
-  const weapon=byId[currentRig(state).loadout.weapons];
-  const wheel=byId[currentRig(state).loadout.wheels];
+  const {loadout}=currentRig(state);
+  const weapon=byId[loadout.weapons];
+  const wheel=byId[loadout.wheels];
+  const camera=cameraFor(loadout);
+  const shieldCapacity=loadout.accessories.includes('cooler')?byId.cooler.shield:0;
   main.innerHTML=`<section class="flight-layout" aria-labelledby="mission-title">
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="combat-hud">
-        <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
+        <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress>
+          ${shieldCapacity?`<small id="thermal-label" class="thermal-label">COOLING SHIELD · ${shieldCapacity} / ${shieldCapacity}</small><progress id="thermal-meter" aria-label="Cooling shield" max="${shieldCapacity}" value="${shieldCapacity}"></progress>`:''}
+        </div>
         <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
         <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
+          <small class="camera-readout">${camera.name} · ${cameraStats(camera)}</small>
           <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
           <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
         </div>
@@ -206,6 +220,7 @@ export function renderCombat(main,region,state) {
     </footer>
   </section>`;
   const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
+  const shieldMeter=main.querySelector('#thermal-meter'),shieldLabel=main.querySelector('#thermal-label');
   const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
@@ -216,6 +231,10 @@ export function renderCombat(main,region,state) {
     refs['battery-bar'].max=frame.maximum;refs['battery-bar'].value=frame.battery;
     text(refs['battery-label'],frame.motion?'BATTERY · '+frame.motion.toUpperCase():'BATTERY');
     text(refs.charge,`${Math.ceil(frame.battery)} / ${frame.maximum}`);
+    if(shieldMeter) {
+      shieldMeter.value=frame.shield;
+      text(shieldLabel,`COOLING SHIELD · ${Math.ceil(frame.shield)} / ${shieldCapacity}`);
+    }
     text(refs['mission-wallet'],`✦ ${state.photons} · LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
     refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';

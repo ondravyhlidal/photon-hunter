@@ -1,4 +1,4 @@
-import {byId, maxExposure, payload, spectralMultiplier, wheelFilters} from './equipment.js';
+import {byId, cameraFor, integratedCamera, maxExposure, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
@@ -21,8 +21,14 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   let pixelRatio=0;
   const mount=byId[loadout.mounts], weapon=byId[loadout.weapons];
   const accessories=new Set(loadout.accessories);
+  const camera=cameraFor(loadout);
+  const sampling=Math.sqrt(camera.pixelSize/integratedCamera.pixelSize);
+  const quantumGain=camera.qe/integratedCamera.qe;
+  const cooler=accessories.has('cooler')?byId.cooler:null;
+  const shieldCapacity=cooler?.shield??0;
+  const calibration=byId[loadout.processing]?.reduction??0;
   const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);
-  const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,invulnerable:0,cooldown:0,cloud:0};
+  const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,shield:shieldCapacity,shieldReadyAt:0,shieldFlash:0,invulnerable:0,cooldown:0,cloud:0};
   const input={keys:new Set(), pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];
   const listeners=new AbortController();
@@ -35,7 +41,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   let exposure=null,pendingExposure=null;
   const speed=mount.speed/(1+mass*.065);
   const volleys=weapon.focal<100?3:weapon.focal<=200?2:1;
-  const spread=.24*Math.sqrt(50/weapon.focal);
+  const spread=.24*Math.sqrt(50/weapon.focal)*sampling;
   const damage=(8.5+Math.sqrt(weapon.focal)*.9+23/weapon.ratio)*weapon.transmission/(volleys===1?1:volleys===2?1.27:1.75);
   const stats={kills:0, photons:0,xp:0, time:0};
   let activePosition=positions.findIndex(Boolean);
@@ -221,6 +227,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
     player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
+    if(cooler&&time>=player.shieldReadyAt) player.shield=Math.min(shieldCapacity,player.shield+dt*cooler.recharge);
+    player.shieldFlash=Math.max(0,player.shieldFlash-dt);
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
     player.cooldown-=dt;
@@ -235,9 +243,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const {seconds,drift,filter}=pendingExposure;
     pendingExposure=null;
     const signal=1+seconds*weapon.rate*.85;
+    const capturedSignal=(1+(signal-1)*sampling)*quantumGain;
     const precisionError=.035+(1-mount.precision)*.22;
-    const randomSpread=(precisionError+drift*.36)*(accessories.has('focus')?.48:1);
-    const shotDamage=damage*signal/(1+drift*.75)*(player.cloud>0?.63:1);
+    const randomSpread=(precisionError+drift*.36)*sampling*(accessories.has('focus')?.48:1);
+    const shotDamage=damage*capturedSignal/(1+drift*.75)*(player.cloud>0?.63:1);
     for(let i=0;i<volleys;i++) {
       const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()*2-1)*randomSpread;
       shoot(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,angle,540+weapon.focal*.18,{
@@ -249,14 +258,25 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     player.cooldown=1/weapon.rate;
     audio.play('fire');
   }
-  function hitPlayer(amount,cloud=false) {
+  function hitPlayer(amount,source) {
     if(player.invulnerable>0) return;
-    player.battery-=amount*enemyDamage;player.invulnerable=.55;
-    if(cloud&&!accessories.has('heater')) {
+    let incoming=amount*enemyDamage;
+    if(source==='pixel'||source==='dark-pixel') incoming*=1-calibration;
+    let absorbed=0;
+    if(source==='dark-pixel'&&cooler) {
+      absorbed=Math.min(incoming,player.shield);
+      player.shield-=absorbed;
+      player.shieldReadyAt=time+cooler.rechargeDelay;
+      if(absorbed) player.shieldFlash=.32;
+    }
+    player.battery-=incoming-absorbed;
+    player.invulnerable=.55;
+    if(source==='cloud'&&!accessories.has('heater')) {
       player.cloud=5.5;
       message('Clouds detected. You must have purchased new equipment.');
     }
-    burst(player.x,player.y,'#ffc397',13);audio.play('hit');
+    burst(player.x,player.y,absorbed?'#8fe4ff':'#ffc397',13);
+    audio.play('hit');
   }
   function moveEnemies(dt) {
     for(const enemy of units) {
@@ -284,7 +304,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
         }
       }
       enemy.covered=!enemy.shield&&units.some(other=>other.kind==='tower'&&other.hp>0&&distance(other,enemy)<162);
-      if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:15,kind==='cloud');
+      if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:kind==='dark-pixel'?10:15,kind);
       if(!def.fire) continue;
       enemy.fire-=dt;
       if(enemy.fire>0) continue;
@@ -294,7 +314,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       for(let i=0;i<count;i++) {
         const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
         shoot(enemy.x,enemy.y,direction,kind==='cloud'?145:kind==='boss'?225:245,{
-          hostile:true,life:5,damage:kind==='boss'?15:kind==='cloud'?10:11,cloud:kind==='cloud',
+          hostile:true,life:5,damage:kind==='boss'?15:kind==='cloud'?10:11,source:kind,
           color:def.color,radius:kind==='cloud'?8:4
         });
       }
@@ -326,7 +346,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
       if(shot.x<0||shot.x>width||shot.y<0||shot.y>height) shot.life=0;
       if(shot.hostile&&shot.life>0&&distance(shot,player)<shot.radius+11) {
-        hitPlayer(shot.damage,shot.cloud);shot.life=0;
+        hitPlayer(shot.damage,shot.source);shot.life=0;
       }
       if(!shot.hostile&&shot.life>0) {
         const enemy=units.find(unit=>unit.hp>0&&distance(shot,unit)<unit.size+shot.radius);
@@ -424,7 +444,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       return;
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
-    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
+    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,shield:player.shield,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
       toast:time<toastUntil?toast:'',time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
       queued:pendingExposure!==null,guiding,guideInstalled});
     draw();

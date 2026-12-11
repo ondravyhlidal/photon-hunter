@@ -5,7 +5,7 @@ const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
 let roster;
 const defaultLoadout = () => ({
-  weapons:'lens50', mounts:'tracker', fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
+  weapons:'lens50', mounts:'tracker', cameras:null, processing:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
 const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
@@ -78,6 +78,8 @@ function reserveLegacyGear(state) {
     const gear=rig.loadout;
     gear.mounts=reserve(gear.mounts);
     gear.weapons=reserve(gear.weapons);
+    gear.cameras=reserve(gear.cameras);
+    gear.processing=reserve(gear.processing);
     gear.accessories=gear.accessories.map(reserve).filter(Boolean);
     gear.wheels=reserve(gear.wheels);
     if(gear.wheels) {

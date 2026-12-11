@@ -119,3 +119,5 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 
 .optic-illustration{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:radial-gradient(ellipse at 48% 47%,#25344c,#151e31 56%,#0b1120)}
 .optic-model{color:var(--cyan);font-size:12px;font-weight:650}
+.metric .camera-readout,.metric .thermal-label{margin:6px 0 0}
+#thermal-meter{accent-color:#8fe4ff}

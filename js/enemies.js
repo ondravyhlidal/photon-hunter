@@ -1,5 +1,6 @@
 export const enemies = {
   pixel:{name:'Hot Pixel',hp:13, speed:104, size:9, color:'#ff8ac6', count:4, photons:3, xp:2},
+  'dark-pixel':{name:'Dark Pixel',hp:17,speed:83,size:10,color:'#a798ff',count:2,photons:4,xp:3},
   satellite:{name:'Starlink Satellite',hp:32,speed:162,size:14,color:'#a6adff',trailColor:'#787dff',count:3,fire:1.9,photons:6,xp:4},
   dust:{name:'Dust Bunny',hp:51,speed:67,size:19,color:'#ffc68c',count:2,photons:8,xp:5},
   cloud:{name:'Cloud Monster',hp:66,speed:58,size:27,color:'#bdadff',count:1,fire:2.5,photons:13,xp:7},
