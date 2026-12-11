@@ -3,12 +3,13 @@ import {regions,unlocked} from './campaign.js';
 import {byId} from './equipment.js';
 import {createGame} from './game.js';
 import {openGuide} from './guide.js';
-import {experience,load,save} from './storage.js';
+import {currentRig,experience,load,rankName,rigCapacity,save} from './storage.js';
 import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
 
 const state=load();
 const main=document.querySelector('#main');
 const levelLabel=document.querySelector('#level'), wallet=document.querySelector('#wallet'), mute=document.querySelector('#mute');
+const rigNameLabel=document.querySelector('#current-rig-name');
 const rigMount=document.querySelector('#rig-mount'), rigOptics=document.querySelector('#rig-optics');
 const audio=createAudio(()=>state.mute);
 let screen='campaign', category='weapons', notice='', game, mission;
@@ -16,9 +17,10 @@ let selected=regions.find(region=>unlocked(region,state)&&!state.conquered.inclu
 
 function header() {
   const xp=experience(state.xp);
-  rigMount.textContent=byId[state.loadout.mounts].name;
-  rigOptics.textContent=byId[state.loadout.weapons].name;
-  levelLabel.innerHTML=`LVL <b>${String(xp.level).padStart(2,'0')}</b>`;
+  rigNameLabel.textContent=currentRig(state).name;
+  rigMount.textContent=byId[currentRig(state).loadout.mounts].name;
+  rigOptics.textContent=byId[currentRig(state).loadout.weapons].name;
+  levelLabel.innerHTML=`LVL <b>${String(xp.level).padStart(2,'0')}</b> <span class="rank-name">${rankName(xp.level)}</span>`;
   levelLabel.title=xp.next?`${xp.current} / ${xp.next} XP to level ${xp.level+1}`:'Maximum level';
   wallet.innerHTML=`<b>✦</b> ${state.photons.toLocaleString()} <span>PHOTONS</span>`;
   mute.textContent=state.mute?'♪×':'♪';
@@ -43,7 +45,7 @@ function launch(region) {
   mission=region;selected=region.id;
   navigate('combat');audio.wake();
   const view=renderCombat(main,region,state);
-  game=createGame(view.canvas,region,state.loadout,audio,{
+  game=createGame(view.canvas,region,currentRig(state).loadout,audio,{
     hud:view.hud,pause:view.pause,
     reward(photons,xp) { state.photons+=photons;state.xp+=xp;save(state);header(); },
     end(success,stats,animate) {
@@ -56,8 +58,28 @@ function launch(region) {
   });
 }
 main.addEventListener('change',event=>{
+  if(screen!=='loadout') return;
+  const {id,value}=event.target;
   const position=event.target.dataset.filterPosition;
-  if(screen!=='loadout'||position===undefined) return;
+  if(id==='rig-name') {
+    currentRig(state).name=value.trim()||`Rig ${state.activeRig+1}`;
+    save(state);
+    event.target.value=currentRig(state).name;
+    rigNameLabel.textContent=currentRig(state).name;
+    main.querySelector('#active-rig').selectedOptions[0].text=currentRig(state).name;
+    return;
+  }
+  if(id==='active-rig') {
+    const index=Number(value);
+    if(!state.rigs[index]||index>=rigCapacity(experience(state.xp).level)) return;
+    state.activeRig=index;
+    save(state);
+    notice='';
+    navigate(screen);
+    main.querySelector('#active-rig').focus({preventScroll:true});
+    return;
+  }
+  if(position===undefined) return;
   notice=changeFilter(state,position,event.target.value);
   save(state);
   navigate(screen);
@@ -83,6 +105,15 @@ document.addEventListener('click',event=>{
     notice=changeGear(state,screen,category,item);save(state);navigate(screen);
     const control=main.querySelector(`[data-item="${item}"]`);
     (control.disabled?main.querySelector('[data-category].active'):control).focus({preventScroll:true});
+  }
+  if(action==='copy-rig'&&screen==='loadout'&&state.rigs.length<rigCapacity(experience(state.xp).level)) {
+    const loadout=structuredClone(currentRig(state).loadout);
+    state.rigs.push({name:`Rig ${state.rigs.length+1}`,loadout});
+    state.activeRig=state.rigs.length-1;
+    save(state);
+    notice='Rig duplicated.';
+    navigate(screen);
+    main.querySelector('#rig-name').focus({preventScroll:true});
   }
   if(action==='pause') game?.togglePause();
   if(action==='restart') launch(mission);

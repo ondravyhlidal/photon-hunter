@@ -36,7 +36,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   let wave=0,sequence=0,waveTime=0,target=null;
   let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
 
-  let defeatedBoss, ending;
+  let defeatedBoss, ending, motion;
 
   function message(value) { toast=value;toastUntil=time+3.1; }
   function togglePause(force) {
@@ -67,7 +67,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     input.keys.add(key);
     if(key==='q'&&!event.repeat) {
       if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
-      if(target) {target=null;message('Manual aiming restored.');return;}
+      if(target) {target=null;message('Manual alignment restored.');return;}
       const nearest=units.filter(unit=>unit.hp>0).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
       if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
       else message('GoTo · No targets in frame.');
@@ -134,13 +134,13 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   function movePlayer(dt) {
     const pressed=(a,b)=>Number(input.keys.has(a)||input.keys.has(b));
     const forward=pressed('w','arrowup')-pressed('s','arrowdown');
-    const strafe=pressed('d','arrowright')-pressed('a','arrowleft');
+    const dither=pressed('d','arrowright')-pressed('a','arrowleft');
     if(target?.hp<=0) target=null;
     const aim=target??input.pointer;
     const bearing=distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
-    const scale=speed/(Math.hypot(forward,strafe)||1);
-    const vx=(forward*Math.cos(bearing)-strafe*Math.sin(bearing))*scale;
-    const vy=(forward*Math.sin(bearing)+strafe*Math.cos(bearing))*scale;
+    const scale=speed/(Math.hypot(forward,dither)||1);
+    const vx=(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
+    const vy=(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
     const acceleration=mount.acceleration*dt/(1+mass*.06);
     const changeX=vx-player.vx, changeY=vy-player.vy;
     const change=Math.hypot(changeX,changeY);
@@ -156,7 +156,10 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
     player.angle=turn(player.angle,desired,dt*mount.slew);
-    player.battery-=dt*(.03+(forward||strafe?mount.energy:0)+(target?.hp>0?.36:0)+drain);
+    const moving=Math.hypot(player.vx,player.vy)>1e-6;
+    if(!moving) motion='';
+    else if(forward||dither) motion=forward?'Slewing':'Dithering';
+    player.battery-=dt*(.03+(moving?mount.energy:0)+(target?.hp>0?.36:0)+drain);
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
     player.cooldown-=dt;
@@ -330,7 +333,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       return;
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
-    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,wave:wave+1,boss,filter:activeFilter,activePosition,
+    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
       toast:time<toastUntil?toast:'',waveTime,time});
     draw();
     raf=requestAnimationFrame(frame);

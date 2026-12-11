@@ -54,3 +54,13 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 .wheel-position{position:absolute;left:var(--slot-x);top:var(--slot-y);display:grid;place-items:center;transform:translate(-50%,-50%);width:15px;height:15px;border:1px solid var(--slot-color);border-radius:50%;font:9px var(--mono);color:var(--slot-color);background:#12192b}
 .wheel-position[aria-current]{background:var(--slot-color);color:#0a1020;box-shadow:0 0 8px var(--slot-color)}
 .metric .fixed-filter{display:inline;margin-left:4px}
+
+.rank-name{display:inline-block;margin-left:4px;color:var(--soft)}
+.rig-picker{display:flex;flex-wrap:wrap;align-items:end;gap:8px 14px;padding:12px;margin-bottom:12px}
+.rig-picker label{display:block;color:var(--soft);font-size:12px;margin-bottom:4px}
+.rig-picker select,.rig-picker input{max-width:100%;padding:8px;border:1px solid #354366;border-radius:6px;background:#151e33;color:var(--text);font:inherit}
+.rig-picker>div{min-width:0}
+.rig-picker p{flex-basis:100%;font-size:12px}
+@media(max-width:720px){.rank-name{display:block;margin:2px 0 0}.top-stats #wallet span{display:none}}
+#current-rig-name{overflow-wrap:anywhere}
+@media(max-width:360px){.top{padding-inline:7px}.brand{font-size:11px;letter-spacing:.075em}.brand small{letter-spacing:.16em}.top-stats{font-size:9px}.top-stats>span,.top-stats .icon{padding:5px}}

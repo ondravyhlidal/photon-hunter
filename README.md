@@ -18,18 +18,18 @@ To host publicly, upload `index.html`, `css/`, and `js/` together to a static ho
 
 | Input | Action |
 | --- | --- |
-| W / S or ↑ / ↓ | Move toward or away from the mouse aim or locked GoTo target |
-| A / D or ← / → | Strafe left or right relative to the aim |
-| Mouse | Aim |
-| Hold left mouse | Fire |
+| W / S or ↑ / ↓ | Slew toward or away from the alignment point or locked GoTo target |
+| A / D or ← / → | Dither left or right relative to alignment |
+| Mouse | Align |
+| Hold left mouse | Shoot |
 | 1–3 or 1–5 | Switch to an assigned position on the installed filter wheel |
 | Q | On GoTo or Heavy mounts, acquire the enemy nearest the cursor or release the current target |
 | Esc or P | Pause or resume |
 | ♪ in the header | Toggle sound |
 
-Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, firing, movement and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
+Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, shooting, slewing, dithering, and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
 
-Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rig. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
+Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rig. Your first rig can be renamed in Rig. Levels 3, 5, and 7 each unlock one additional preset slot. Duplicate the active rig, customize it, and select which one to fly. Presets can share owned equipment. Existing saves become Rig 1. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
 
 ## Project structure
 
