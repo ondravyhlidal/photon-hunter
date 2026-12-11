@@ -1,22 +1,25 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
-import {paintCampaignMap,paintConstellation,paintOpticIllustration,paintSky} from './art.js';
+import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
+import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {constellations} from './constellations.js';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
+const coordinates={ursa:'12h 13m · +56°',orion:'05h 35m · −01°',taurus:'04h 36m · +16°'};
 const status = (region,state) => state.conquered.includes(region.id)?'Conquered':unlocked(region,state)?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
   const ready=canFly(currentRig(state).loadout);
-  main.innerHTML=heading('OBSERVATION PLANNER','Sky Campaign','Clear the night sky, one constellation at a time.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
+  main.innerHTML=heading('Star atlas / J2000','Sky Campaign','Select a constellation to plan your next observation.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
     `<section class="map" aria-label="Campaign star map">
       <canvas class="map-sky" width="1200" height="460" aria-hidden="true"></canvas>
       ${regions.map(region=>`<canvas class="sector-chart" width="312" height="230" data-chart="${region.id}" style="left:${region.x}%;top:calc(${region.y}% - 24px)" role="img" aria-label="${constellations[region.id].name}"></canvas>`).join('')}
-      <span class="map-label"><i class="signal"></i> DEEP SKY SURVEY</span>
-      ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${unlocked(region,state)?'':'locked'}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong></button>`).join('')}
+      <span class="map-label"><i class="signal"></i> EQUATORIAL CHARTS</span>
+      <span class="atlas-ticks atlas-ticks-x" aria-hidden="true"></span><span class="atlas-ticks atlas-ticks-y" aria-hidden="true"></span>
+      ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${unlocked(region,state)?'':'locked'}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong><small class="atlas-coordinate">${coordinates[region.id]}</small></button>`).join('')}
       <span class="map-scale">NORTH UP · EAST LEFT <span>✦ J2000</span></span>
     </section>
     <div class="section-head"><h2>Mission sectors</h2>
@@ -28,7 +31,7 @@ export function renderCampaign(main,state,selected) {
       </div>
     </div>
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
-      <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status">${status(region,state)}</span></div>
+      <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status" data-region-status="${status(region,state).toLowerCase()}">${status(region,state)}</span></div>
       <p>${selected===region.id?region.mission+' · ':''}${region.description}</p>
       <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
     </article>`).join('')}</div>`+controls;
@@ -91,6 +94,21 @@ function rigPicker(state,level) {
   </section>`;
 }
 
+function rigOverview(loadout) {
+  const optic=byId[loadout.weapons], mount=byId[loadout.mounts];
+  const components=[
+    ['Optical tube',optic?.name??'Unassigned'],
+    ['Mount',mount?.name??'Unassigned'],
+    ['Sensor',cameraFor(loadout).name],
+    ['Filter',byId[loadout.wheels??loadout.fixedFilter]?.name??'No filter'],
+    ['Ground power',powerFor(loadout).name],
+    ['Calibration',processingItems(loadout).map(id=>byId[id].name).join(' / ')||'None']
+  ];
+  return `<section class="surface rig-blueprint" aria-labelledby="rig-diagram-title">
+    <div><h2 id="rig-diagram-title">Optical train · side elevation</h2>${rigDrawing(optic,mount)}</div>
+    <dl>${components.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+  </section>`;
+}
 export function renderGear(main,screen,state,category,notice) {
   const shopping=screen==='shop';
   const {loadout}=currentRig(state);
@@ -105,27 +123,24 @@ export function renderGear(main,screen,state,category,notice) {
     if(category==='power') return `${item.capacity} charge · 0 kg payload`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
-    `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+  main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Equipment Shop':'Rigs',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
+    `${shopping?'':rigPicker(state,level)+rigOverview(loadout)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
     ${category==='mounts'?'<p class="gear-note">Travel speeds are for unloaded mounts. Heavier equipment slows travel. Turn times show how quickly the mount can align with the cursor.</p>':''}
     ${category==='power'?`<p class="gear-note">${shopping?'Standard supply':powerFor(loadout).name} · ${shopping?defaultPower.capacity:powerFor(loadout).capacity} charge. Power supplies stay on the ground and use no payload weight or accessory slot.</p>`:''}
     ${category==='cameras'?`<p class="gear-note">${shopping?'Included on every rig':'Active camera'}: ${shopping?integratedCamera.name:cameraFor(loadout).name} · ${cameraStats(shopping?integratedCamera:cameraFor(loadout))}. Higher quantum efficiency captures more signal. Large pixels collect more during long exposures and widen the spread.</p>`:''}
     ${category==='weapons'?'<p class="gear-note">Hold to build exposure, then release to shoot. Longer exposures store more power and use more charge. Better mounts and autoguiding keep that power concentrated.</p>':''}
-    ${!shopping&&category==='filters'?rigFilters(state):`<div class="items">${tabItems.map(item=>{
+    ${!shopping&&category==='filters'?rigFilters(state):`<div class="items catalogue${category==='weapons'?' catalogue-optics':''}">${tabItems.map(item=>{
       const owned=copiesOwned(state,item.id), available=copiesAvailable(state,item.id);
       const equipped=equippedIds.includes(item.id);
       const locked=level<item.level;
       const button=shopping?(item.id==='clear'?'Open position':locked?'Level locked':state.photons<item.price?'Need more photons':owned?'Buy another':'Buy'):(equipped?'Remove':available?'Equip':'On another rig');
       const disabled=shopping?(item.id==='clear'||locked||state.photons<item.price):(!equipped&&available<=0);
       const detail=item.id==='clear'?'ALWAYS AVAILABLE':shopping?`LVL ${item.level} · ${item.price} PHOTONS`:equipped?'EQUIPPED':available?'AVAILABLE':'RESERVED';
-      const illustration=item.instrument?`<canvas class="optic-illustration" width="480" height="192" data-optic-art="${item.id}" role="img" aria-label="Illustration of the ${item.instrument.name}"></canvas>`:'';
+      const illustration=catalogueDrawing(item,category);
       const model=item.instrument?`<strong class="optic-model">${item.instrument.name}</strong>`:'';
       return `<article class="item"><div class="card-kicker">${detail}</div>${illustration}<h3>${item.name}</h3>${model}<p>${item.description}</p><small>${stats(item)}${item.id==='clear'?'':` · ${owned} owned · ${available} free`}</small><button class="${disabled?'secondary':'primary'}" data-item="${item.id}" ${disabled?'disabled':''}>${button}</button></article>`;
     }).join('') || '<p>No owned items in this category.</p>'}</div>`}
     <p class="notice" role="status">${notice}</p>`;
-  for(const canvas of main.querySelectorAll('[data-optic-art]')) {
-    paintOpticIllustration(canvas,byId[canvas.dataset.opticArt]);
-  }
   if(!shopping) {
     const picker=main.querySelector('#active-rig');
     state.rigs.forEach((rig,index)=>picker.add(new Option(rig.name,String(index),false,index===state.activeRig)));
@@ -198,15 +213,15 @@ export function renderCombat(main,region,state) {
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="combat-hud">
-        <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress>
+        <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress class="segmented" id="battery-bar" aria-label="Battery charge"></progress>
           ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
-            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
+            <progress class="segmented" id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
         </div>
-        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
+        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress class="segmented" id="xp-bar" aria-label="Experience progress"></progress></div>
         <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
           <small class="camera-readout">${camera.name} · ${cameraStats(camera)}</small>
           <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
-          <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
+          <progress class="segmented" id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
         </div>
         <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
       </div>

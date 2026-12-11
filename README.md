@@ -12,7 +12,7 @@ python3 -m http.server 3000
 
 Open http://localhost:3000 in a modern browser. Use HTTP because the game uses native ES modules. No build, packages, accounts, API requests, or external assets are required.
 
-To host publicly, upload `index.html`, `css/`, and `js/` together to a static host. Publish the directory as-is and share its URL. The game also works from a path prefix.
+To host publicly, upload `index.html`, `css/`, `js/`, and `fonts/` together to a static host. Publish the directory as-is and share its URL. The game also works from a path prefix.
 
 ## How to play
 

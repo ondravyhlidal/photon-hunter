@@ -10,6 +10,7 @@ import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHom
 let state=load();
 const main=document.querySelector('#main');
 const levelLabel=document.querySelector('#level'), wallet=document.querySelector('#wallet'), mute=document.querySelector('#mute');
+const headerExperience=document.querySelector('#header-xp');
 const rigNameLabel=document.querySelector('#current-rig-name');
 const rigMount=document.querySelector('#rig-mount'), rigOptics=document.querySelector('#rig-optics');
 const audio=createAudio(()=>state.mute);
@@ -26,6 +27,9 @@ function header() {
   rigOptics.textContent=byId[currentRig(state).loadout.weapons]?.name??'No optic';
   levelLabel.innerHTML=`LVL <b>${String(xp.level).padStart(2,'0')}</b> <span class="rank-name">${rankName(xp.level)}</span>`;
   levelLabel.title=xp.next?`${xp.current} / ${xp.next} XP to level ${xp.level+1}`:'Maximum level';
+  headerExperience.max=xp.next||1;
+  headerExperience.value=xp.next?xp.current:1;
+  headerExperience.title=levelLabel.title;
   wallet.innerHTML=`<b>✦</b> ${state.photons.toLocaleString()} <span>PHOTONS</span>`;
   mute.textContent=state.mute?'♪×':'♪';
   mute.setAttribute('aria-pressed',String(state.mute));
