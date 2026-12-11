@@ -1,0 +1,47 @@
+# Photon Hunter
+
+Photon Hunter is a desktop-browser space shooter about a universe that has had enough of being photographed. Fight through Ursa Major, Orion, and Taurus, collect photons, and outfit your mount with new optics.
+
+## Run locally
+
+From the project directory, serve the files using any static HTTP server. With Python installed:
+
+```sh
+python3 -m http.server 3000
+```
+
+Open http://localhost:3000 in a modern browser. Use HTTP because the game uses native ES modules. No build, packages, accounts, API requests, or external assets are required.
+
+To host publicly, upload `index.html`, `css/`, and `js/` together to a static host. Publish the directory as-is and share its URL. The game also works from a path prefix.
+
+## How to play
+
+| Input | Action |
+| --- | --- |
+| W / S or ↑ / ↓ | Move toward or away from the mouse aim or locked GoTo target |
+| A / D or ← / → | Strafe left or right relative to the aim |
+| Mouse | Aim |
+| Hold left mouse | Fire |
+| 1–4 | Select No filter, Light pollution, H-alpha, or OIII |
+| Q | On GoTo or Heavy mounts, acquire the enemy nearest the cursor or release the current target |
+| Esc or P | Pause or resume |
+| ♪ in the header | Toggle sound |
+
+Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, firing, movement and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
+
+Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and equip owned gear in Loadout. No filter is always available. Equip purchased filters in Loadout before using their shortcuts. Filters and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
+
+## Project structure
+
+- `js/game.js` handles simulation, rendering orchestration, wave timing, input state and pickups.
+- `js/equipment.js`, `js/enemies.js` and `js/campaign.js` define equipment, opponents and missions.
+- `js/ui.js` renders screens and applies equipment changes.
+- `js/storage.js` manages local progress and level thresholds.
+- `js/art.js` generates the star field and vector sprites. `js/audio.js` synthesizes sound effects using Web Audio.
+- `js/main.js` wires the screens, saved state and combat together.
+
+## Scope and known issues
+
+Progress belongs to the current browser and origin. Clearing site data resets progress. If localStorage is blocked, play remains available with in-memory progress for the current page. Full touch controls are future work. The interface scales to narrow displays, and combat reads a separate input state that can accept a virtual stick and fire controls. Combat currently requires a keyboard and pointing device. Mission length depends on enemy clear times, with the early missions paced around two minutes and the final fight typically taking longer.
+
+Each campaign sector has a Field guide button with illustrated enemies, bosses, and pickups. After a boss falls, the defeat animation plays in the arena before the flight report appears over the field. The reduced-motion setting skips the animation.

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b15">
+<title>Photon Hunter — Sky Campaign</title>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header class="top">
+  <button class="brand" data-screen="home"><span class="logo">✧</span><span>PHOTON<span class="accent">HUNTER</span><small>DEEP SKY ARCADE</small></span></button>
+  <div class="top-stats"><span id="level"></span><span id="wallet"></span><button id="mute" class="icon" aria-label="Toggle sound"></button></div>
+</header>
+<div class="shell">
+<aside class="sidebar">
+  <div class="side-label">FLIGHT DECK</div>
+  <nav aria-label="Flight deck">
+    <button data-screen="campaign"><b aria-hidden="true">⌖</b> Sky Campaign</button>
+    <button data-screen="shop"><b aria-hidden="true">◇</b> Equipment Shop</button>
+    <button data-screen="loadout"><b aria-hidden="true">⊞</b> Loadout</button>
+  </nav>
+  <div class="pilot"><span>CURRENT RIG</span><strong id="rig-mount"></strong><small id="rig-optics"></small></div>
+</aside>
+<main id="main"></main>
+</div>
+</body>
+</html>

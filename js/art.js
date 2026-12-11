@@ -1,0 +1,186 @@
+export const constellations = [
+  [[6,74],[11,61],[15,59],[19,49],[26,47],[28,62],[21,66],[19,49]],
+  [[43,24],[48,34],[54,29],[59,18],[54,29],[53,48],[58,63],[53,48],[50,49],[47,51],[44,64],[47,51],[48,34]],
+  [[73,65],[79,50],[88,39],[94,27],[88,39],[82,56],[88,67],[92,73]]
+];
+
+function randomGenerator(seed) {
+  return () => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+export function paintSky(canvas, detail = true) {
+  const {width:w,height:h} = canvas;
+  const ctx = canvas.getContext('2d');
+  const random = randomGenerator(4818);
+  const grid = Array.from({length:4096},random);
+  const noise = (x,y) => {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    let u=x-ix, v=y-iy;
+    u=u*u*(3-2*u); v=v*v*(3-2*v);
+    const at = (a,b) => grid[((b&63)*64)+(a&63)];
+    return (at(ix,iy)*(1-u)+at(ix+1,iy)*u)*(1-v)+(at(ix,iy+1)*(1-u)+at(ix+1,iy+1)*u)*v;
+  };
+  const layer = document.createElement('canvas');
+  layer.width=480; layer.height=220;
+  const brush=layer.getContext('2d'), pixels=brush.createImageData(480,220);
+  for(let y=0;y<220;y++) for(let x=0;x<480;x++) {
+    const u=x/480,v=y/220;
+    const swirl = .54 - .25*Math.sin(u*4.2-.5) + .09*Math.sin(u*10);
+    const cloud = noise(u*7,v*6)*.49 + noise(u*16,v*15)*.27 + noise(u*38,v*35)*.15 + noise(u*87,v*83)*.09;
+    const ridge = Math.exp(-Math.pow((v-swirl+(cloud-.5)*.49)/.29,2));
+    const glow = Math.pow(Math.max(0,cloud-.23)*ridge,1.42);
+    const purple = .5+.5*Math.sin(u*9-1);
+    const i=(y*480+x)*4;
+    pixels.data[i]=7+glow*(69+purple*115);
+    pixels.data[i+1]=12+glow*(155-purple*73);
+    pixels.data[i+2]=28+glow*(218+purple*50);
+    pixels.data[i+3]=255;
+  }
+  brush.putImageData(pixels,0,0);
+  ctx.drawImage(layer,0,0,w,h);
+  for(let i=0;i<(detail?930:490);i++) {
+    const x=random()*w,y=random()*h, size=random();
+    const alpha=(random()*.66+.1)*(size>.95?1:.72);
+    ctx.fillStyle=i%7===0?`rgba(175,161,255,${alpha})`:`rgba(198,223,255,${alpha})`;
+    const radius=size>.985?1.8:size>.85?1:.53;
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+    if(size>.988) star(ctx,x,y,radius*4,'#a9c7ff');
+  }
+  if (!detail) return;
+  ctx.strokeStyle='#8296c021'; ctx.lineWidth=1;
+  for(let x=w/20;x<w;x+=w/20) {ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  for(let y=h/10;y<h;y+=h/10) {ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.strokeStyle='#9bbcee44';ctx.setLineDash([4,7]);ctx.beginPath();
+  ctx.moveTo(w*.23,h*.55);ctx.quadraticCurveTo(w*.35,h*.32,w*.51,h*.36);
+  ctx.quadraticCurveTo(w*.65,h*.31,w*.79,h*.53);ctx.stroke();ctx.setLineDash([]);
+  const colors=['#76e6d9','#b29dff','#83bfff'];
+  constellations.forEach((points,index) => {
+    ctx.strokeStyle=colors[index]+'79';ctx.beginPath();
+    points.forEach(([x,y],i) => i?ctx.lineTo(x*w/100,y*h/100):ctx.moveTo(x*w/100,y*h/100));
+    ctx.stroke();
+    points.forEach(([x,y],i) => star(ctx,x*w/100,y*h/100,i%3===0?7:4,colors[index]));
+  });
+}
+function star(ctx,x,y,size,color) {
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=10;
+  ctx.beginPath();ctx.moveTo(0,-size);ctx.lineTo(size*.17,-size*.16);ctx.lineTo(size*.8,0);
+  ctx.lineTo(size*.17,size*.16);ctx.lineTo(0,size);ctx.lineTo(-size*.17,size*.16);
+  ctx.lineTo(-size*.8,0);ctx.lineTo(-size*.17,-size*.16);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+
+export function polygon(ctx,points) {
+  ctx.beginPath();
+  points.forEach(([x,y],i) => i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  ctx.closePath();ctx.fill();ctx.stroke();
+}
+
+export function drawShip(ctx,player) {
+  ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.angle);
+  ctx.strokeStyle=player.invulnerable>0?'#ffe9a8':'#83f4df';ctx.fillStyle='#153647';
+  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=12;ctx.lineWidth=2;
+  polygon(ctx,[[19,0],[-13,-11],[-8,-4],[-14,0],[-8,4],[-13,11]]);
+  ctx.fillStyle='#dcfffb';ctx.fillRect(-3,-2,9,4);
+  ctx.strokeRect(-15,-8,4,16);
+  ctx.restore();
+}
+export function drawEnemy(ctx,e,time) {
+  const {kind,def} = e;
+  ctx.save();ctx.translate(e.x,e.y);
+  ctx.strokeStyle=def.color;ctx.fillStyle=def.color+'33';ctx.lineWidth=1.6;
+  ctx.shadowColor=def.color;ctx.shadowBlur=11;
+  if(e.shield || e.covered) {
+    ctx.beginPath();ctx.arc(0,0,e.size+5,0,Math.PI*2);
+    ctx.globalAlpha=.55;ctx.strokeStyle=e.covered && !e.shield?'#ffc975':def.color;ctx.stroke();ctx.globalAlpha=1;
+    ctx.strokeStyle=def.color;
+  }
+  if(kind==='pixel') {
+    ctx.rotate(time*2+e.phase);ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);
+    ctx.fillStyle='#ffe2f2';ctx.fillRect(-2,-2,4,4);
+  } else if(kind==='satellite') {
+    ctx.rotate(e.angle);
+    ctx.strokeRect(-7,-5,14,10);ctx.fillRect(-4,-4,8,8);
+    ctx.strokeRect(-5,-18,10,9);ctx.strokeRect(-5,9,10,9);
+    ctx.beginPath();ctx.moveTo(0,-18);ctx.lineTo(0,18);ctx.stroke();
+  } else if(kind==='dust' || kind==='cloud') {
+    for(let i=0;i<6;i++) {
+      const angle=i*Math.PI/3+time*(kind==='cloud'?.25:.8);
+      ctx.beginPath();ctx.arc(Math.cos(angle)*e.size*.49,Math.sin(angle)*e.size*.38,e.size*.46,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    ctx.fillStyle='#f9deff';ctx.fillRect(-7,-3,3,4);ctx.fillRect(4,-3,3,4);
+  } else if(kind==='tower') {
+    polygon(ctx,[[-15,18],[0,-21],[15,18]]);
+    ctx.strokeRect(-5,-4,10,22);ctx.fillStyle='#ffddb6';
+    ctx.beginPath();ctx.arc(0,-21,4,0,Math.PI*2);ctx.fill();
+  } else if(kind==='boss') {
+    ctx.rotate(e.angle);
+    for(const side of [-1,1]) {
+      for(let leg=0;leg<3;leg++) {
+        const x=-25+leg*13;
+        ctx.beginPath();ctx.moveTo(x,side*18);ctx.lineTo(x-12,side*(36+leg*3));ctx.lineTo(x-24,side*(39+leg*3));ctx.stroke();
+      }
+      const lift=Math.sin(time*5)*5;
+      polygon(ctx,[[5,side*19],[30,side*(34+lift)],[45,side*(29+lift)],[55,side*(34+lift)],[43,side*(44+lift)],[56,side*(51+lift)],[32,side*(54+lift)],[25,side*(42+lift)]]);
+    }
+    polygon(ctx,[[-35,-16],[-16,-30],[23,-27],[36,-11],[36,11],[23,27],[-16,30],[-35,16]]);
+    ctx.rotate(time*2.7-e.angle);ctx.strokeRect(-9,-7,34,14);
+    ctx.fillStyle='#fff0fb';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();
+  } else {
+    ctx.rotate(time*.7);polygon(ctx,[[0,-19],[15,-7],[12,14],[-12,14],[-15,-7]]);
+    ctx.rotate(-time*.7);ctx.fillStyle=def.color;ctx.fillRect(-8,-2,5,4);ctx.fillRect(3,-2,5,4);
+  }
+  if(e.elite) {
+    ctx.strokeStyle='#ffe7a7';ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(0,0,e.size+10,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawPickup(ctx,x,y,battery,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  ctx.fillStyle=battery?'#ffc975':'#a0ffeb';
+  ctx.shadowColor=ctx.fillStyle;
+  ctx.shadowBlur=14*scale;
+  if(battery) {
+    ctx.fillRect(-5,-7,10,14);
+    ctx.fillRect(-2,-9,4,2);
+  } else {
+    ctx.beginPath();
+    ctx.arc(0,0,3.8,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+export function drawBossDefeat(ctx,enemy,progress,time) {
+  const {x,y,def}=enemy;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.strokeStyle=def.color;
+  ctx.shadowColor=def.color;
+  ctx.shadowBlur=15;
+  for(let i=0;i<3;i++) {
+    const ring=progress*1.35-i*.17;
+    if(ring<0||ring>=1) continue;
+    ctx.globalAlpha=(1-ring)*.72;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.arc(0,0,enemy.size+ring*150,0,Math.PI*2);
+    ctx.stroke();
+  }
+  const fade=(1-progress)**1.5;
+  for(let i=2;i>=0;i--) {
+    ctx.save();
+    ctx.globalAlpha=fade/(i+1);
+    ctx.translate(i*progress*18,-i*progress*12);
+    ctx.scale(1+progress*.65,Math.max(.05,1-progress));
+    drawEnemy(ctx,{...enemy,x:0,y:0},time);
+    ctx.restore();
+  }
+  ctx.restore();
+}

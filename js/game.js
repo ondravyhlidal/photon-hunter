@@ -1,0 +1,332 @@
+import {byId, filters} from './equipment.js';
+import {enemies} from './enemies.js';
+import {drawBossDefeat, drawEnemy, drawPickup, drawShip, paintSky} from './art.js';
+
+const width=1000, height=600, tau=Math.PI*2;
+const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
+const distance=(a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
+const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
+const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','1','2','3','4','escape','p']);
+const waveSpawns=[0,10,20,30];
+
+export function createGame(canvas,region,loadout,audio,callbacks) {
+  canvas.width=width; canvas.height=height;
+  const ctx=canvas.getContext('2d');
+  const sky=document.createElement('canvas');
+  sky.width=width;sky.height=height;paintSky(sky,false);
+  const mount=byId[loadout.mounts], weapon=byId[loadout.weapons];
+  const accessories=new Set(loadout.accessories);
+  const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);
+  const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,invulnerable:0,cooldown:0,cloud:0};
+  const input={keys:new Set(), pointer:{x:width*.78,y:height/2}, fire:false};
+  const units=[], shots=[], drops=[], particles=[];
+  const listeners=new AbortController();
+  const listen=(target,type,fn) => target.addEventListener(type,fn,{signal:listeners.signal});
+  const mass=[weapon,...loadout.filters.map(id=>byId[id]),...loadout.accessories.map(id=>byId[id])].reduce((sum,item)=>sum+item.weight,0);
+  const drain=loadout.accessories.reduce((sum,id)=>sum+(byId[id].energy??0),0);
+  const speed=mount.speed/(1+mass*.065);
+  const volleys=weapon.focal<100?3:weapon.focal<=200?2:1;
+  const spread=.24*Math.sqrt(50/weapon.focal);
+  const damage=(8.5+Math.sqrt(weapon.focal)*.9+23/weapon.ratio)*weapon.transmission/(volleys===1?1:volleys===2?1.27:1.75);
+  const stats={kills:0, photons:0,xp:0, time:0};
+  let activeFilter=byId.clear,wave=0,sequence=0,waveTime=0,target=null;
+  let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
+
+  let defeatedBoss, ending;
+
+  function message(value) { toast=value;toastUntil=time+3.1; }
+  function togglePause(force) {
+    if(finished) return;
+    paused=force??!paused;
+    input.keys.clear();input.fire=false;
+    callbacks.pause(paused);
+  }
+  function point(event) {
+    const rect=canvas.getBoundingClientRect();
+    input.pointer.x=(event.clientX-rect.left)*width/rect.width;
+    input.pointer.y=(event.clientY-rect.top)*height/rect.height;
+  }
+  listen(canvas,'pointermove',point);
+  listen(canvas,'pointerdown',event=>{
+    if(event.button!==0) return;
+    event.preventDefault();point(event);input.fire=true;audio.wake();
+    canvas.setPointerCapture(event.pointerId);
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) listen(canvas,type,()=>{input.fire=false;});
+  listen(window,'blur',()=>togglePause(true));
+  listen(window,'keydown',event=>{
+    const key=event.key.toLowerCase();
+    if (!keysForGame.has(key)) return;
+    event.preventDefault();
+    if((key==='escape'||key==='p')&&!event.repeat) {togglePause();return;}
+    if(paused) return;
+    input.keys.add(key);
+    if(key==='q'&&!event.repeat) {
+      if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
+      if(target) {target=null;message('Manual aiming restored.');return;}
+      const nearest=units.filter(unit=>unit.hp>0).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
+      if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
+      else message('GoTo · No targets in frame.');
+    }
+    const filter=filters[Number(key)-1];
+    if(filter&&!event.repeat) {
+      if(filter.id==='clear'||loadout.filters.includes(filter.id)) activeFilter=filter;
+      else message('Filter unavailable · Configure it in the loadout.');
+    }
+  });
+  listen(window,'keyup',event=>input.keys.delete(event.key.toLowerCase()));
+
+  function spawn(kind,elite=false) {
+    const def=enemies[kind], edge=Math.floor(Math.random()*4);
+    const along=.15+Math.random()*.7;
+    const x=edge<2?edge*(width-60)+30:along*width;
+    const y=edge>=2?(edge-2)*(height-60)+30:along*height;
+    const maxHp=def.hp*(elite?4.7:1);
+    for(let i=0;i<(elite?1:def.count);i++) {
+      units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
+        size:def.size*(elite?1.35:1),phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite});
+    }
+  }
+  function updateWaves() {
+    const roster=region.waves[wave];
+    const bossWave=roster[0]==='boss';
+    if(bossWave) {
+      if(sequence===0) {spawn('boss');sequence++;}
+      if(!units.length) finish(true);
+      return;
+    }
+    if(sequence<waveSpawns.length&&waveTime>=waveSpawns[sequence]) {
+      spawn(roster[sequence%roster.length]);
+      if(sequence===3) for(const kind of roster.slice(1)) spawn(kind);
+      sequence++;
+    }
+    if(sequence<waveSpawns.length||units.length||waveTime<35) return;
+    if(wave===region.waves.length-1) {
+      if(!eliteSpawned) {
+        spawn(region.boss.kind,true);
+        message(`Boss incoming · ${region.boss.name}`);
+        eliteSpawned=true;
+      } else finish(true);
+    } else {
+      wave++;sequence=0;waveTime=0;
+      message(`Wave ${wave+1} · Just one more sub!`);
+    }
+  }
+  function burst(x,y,color,count) {
+    for(let i=0;i<count;i++) {
+      const angle=Math.random()*tau, velocity=32+Math.random()*190;
+      const life=.22+Math.random()*.45;
+      particles.push({x,y,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,life,initial:life,color,size:1+Math.random()*3});
+    }
+  }
+  function shoot(x,y,angle,velocity,properties) {
+    shots.push({x,y,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,...properties});
+  }
+  function movePlayer(dt) {
+    const pressed=(a,b)=>Number(input.keys.has(a)||input.keys.has(b));
+    const forward=pressed('w','arrowup')-pressed('s','arrowdown');
+    const strafe=pressed('d','arrowright')-pressed('a','arrowleft');
+    if(target?.hp<=0) target=null;
+    const aim=target??input.pointer;
+    const bearing=distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
+    const scale=speed/(Math.hypot(forward,strafe)||1);
+    const vx=(forward*Math.cos(bearing)-strafe*Math.sin(bearing))*scale;
+    const vy=(forward*Math.sin(bearing)+strafe*Math.cos(bearing))*scale;
+    const acceleration=mount.acceleration*dt/(1+mass*.06);
+    const changeX=vx-player.vx, changeY=vy-player.vy;
+    const change=Math.hypot(changeX,changeY);
+    const blend=change>acceleration?acceleration/change:1;
+    player.vx+=changeX*blend;
+    player.vy+=changeY*blend;
+    player.x=clamp(player.x+player.vx*dt,18,width-18);
+    player.y=clamp(player.y+player.vy*dt,18,height-18);
+    let desired=distance(player,aim)<1e-6?bearing:angleTo(player,aim);
+    if(target&&!accessories.has('guide')) desired+=Math.sin(time*9)*.13;
+    if(target&&accessories.has('guide')) {
+      const travel=distance(player,target)/(540+weapon.focal*.18);
+      desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
+    }
+    player.angle=turn(player.angle,desired,dt*mount.slew);
+    player.battery-=dt*(.03+(forward||strafe?mount.energy:0)+(target?.hp>0?.36:0)+drain);
+    player.invulnerable=Math.max(0,player.invulnerable-dt);
+    player.cloud=Math.max(0,player.cloud-dt);
+    player.cooldown-=dt;
+    if(!input.fire||player.cooldown>0) return;
+    const accuracy=(1.03-mount.tracking)*(accessories.has('guide')?.55:1)*(accessories.has('focus')?.48:1);
+    for(let i=0;i<volleys;i++) {
+      const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()-.5)*accuracy*.25;
+      shoot(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,angle,540+weapon.focal*.18,{
+        life:1.9,damage:damage*(player.cloud>0?.63:1),filter:activeFilter,color:activeFilter.color,radius:volleys===1?4:2.5
+      });
+    }
+    player.battery-=weapon.energy;
+    player.cooldown=1/weapon.rate;
+    audio.play('fire');
+  }
+  function hitPlayer(amount,cloud=false) {
+    if(player.invulnerable>0) return;
+    player.battery-=amount;player.invulnerable=.55;
+    if(cloud&&!accessories.has('heater')) {
+      player.cloud=5.5;
+      message('Clouds detected. You must have purchased new equipment.');
+    }
+    burst(player.x,player.y,'#ffc397',13);audio.play('hit');
+  }
+  function moveEnemies(dt) {
+    for(const enemy of units) {
+      const {def,kind}=enemy;
+      const range=distance(enemy,player), aim=angleTo(enemy,player);
+      let heading=aim, pace=def.speed;
+      if(kind==='satellite') {
+        heading+=Math.sin(time*2.7+enemy.phase)*.85;
+        if(range<130) heading+=1.75;
+      } else if (['hydrogen','oxygen','boss','cloud'].includes(kind)) {
+        const orbit=kind==='boss'?230:kind==='cloud'?190:175;
+        if(range<orbit) heading+=range<orbit*.63?2.45:1.6;
+        if(kind==='boss'&&enemy.hp<enemy.maxHp*.36) pace*=1.35;
+      }
+      enemy.vx=Math.cos(heading)*pace;
+      enemy.vy=Math.sin(heading)*pace;
+      enemy.x=clamp(enemy.x+enemy.vx*dt,18,width-18);
+      enemy.y=clamp(enemy.y+enemy.vy*dt,18,height-18);
+      enemy.angle=heading;
+      enemy.covered=!enemy.shield&&units.some(other=>other.kind==='tower'&&other.hp>0&&distance(other,enemy)<162);
+      if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:15,kind==='cloud');
+      if(!def.fire) continue;
+      enemy.fire-=dt;
+      if(enemy.fire>0) continue;
+      const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
+      enemy.fire=def.fire*(kind==='boss'?1-phase*.19:1);
+      const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:kind==='hydrogen'?3:1;
+      for(let i=0;i<count;i++) {
+        const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
+        shoot(enemy.x,enemy.y,direction,kind==='cloud'?145:kind==='boss'?225:245,{
+          hostile:true,life:5,damage:kind==='boss'?15:kind==='cloud'?10:11,cloud:kind==='cloud',
+          color:def.color,radius:kind==='cloud'?8:4
+        });
+      }
+    }
+  }
+  function eliminate(enemy) {
+    if(enemy.elite||enemy.kind==='boss') defeatedBoss=enemy;
+    stats.kills++;stats.xp+=enemy.def.xp*(enemy.elite?3:1);
+    callbacks.reward(0,enemy.def.xp*(enemy.elite?3:1));
+    drops.push({x:enemy.x,y:enemy.y,value:enemy.def.photons*(enemy.elite?3:1),life:20});
+    if(stats.kills%9===0||enemy.elite) drops.push({x:enemy.x+18,y:enemy.y,battery:true,life:22});
+    burst(enemy.x,enemy.y,enemy.def.color,enemy.elite||enemy.kind==='boss'?50:23);
+    audio.play('kill');
+  }
+  function moveShots(dt) {
+    for(let i=shots.length-1;i>=0;i--) {
+      const shot=shots[i];
+      shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
+      if(shot.x<0||shot.x>width||shot.y<0||shot.y>height) shot.life=0;
+      if(shot.hostile&&shot.life>0&&distance(shot,player)<shot.radius+11) {
+        hitPlayer(shot.damage,shot.cloud);shot.life=0;
+      }
+      if(!shot.hostile&&shot.life>0) {
+        const enemy=units.find(unit=>unit.hp>0&&distance(shot,unit)<unit.size+shot.radius);
+        if(enemy) {
+          const shield=enemy.shield||(enemy.covered?'light':null);
+          const spectral=shield&&shield===shot.filter.shield?1.8:shield?.64:shot.filter.id==='clear'?1:shot.filter.id==='lp'?.87:.72;
+          const armor=enemy.def.armor??1;
+          const penetration=Math.min(.99,armor+weapon.focal/1800);
+          enemy.hp-=shot.damage*spectral*penetration;
+          if(enemy.hp<=0) eliminate(enemy);
+          else burst(shot.x,shot.y,shot.color,4);
+          shot.life=0;
+        }
+      }
+      if(shot.life<=0) shots.splice(i,1);
+    }
+    for(let i=units.length-1;i>=0;i--) if(units[i].hp<=0) units.splice(i,1);
+  }
+  function collect(drop) {
+    if(drop.battery) player.battery=Math.min(maximum,player.battery+35);
+    else {stats.photons+=drop.value;callbacks.reward(drop.value,0);}
+    audio.play('pickup');
+  }
+  function moveEffects(dt) {
+    for(let i=drops.length-1;i>=0;i--) {
+      const drop=drops[i];drop.life-=dt;
+      const range=distance(drop,player);
+      if(range<170 && range>20) {
+        const angle=angleTo(drop,player), pull=(310+(170-range)*2)*dt;
+        drop.x+=Math.cos(angle)*pull;drop.y+=Math.sin(angle)*pull;
+      }
+      if(range<=20) {collect(drop);drops.splice(i,1);}
+      else if(drop.life<=0) drops.splice(i,1);
+    }
+    for(let i=particles.length-1;i>=0;i--) {
+      const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+      if(p.life<=0) particles.splice(i,1);
+    }
+  }
+  function finish(success) {
+    finished=true;
+    if(success) {
+      // The salvage drone retrieves any photons still floating after the last kill.
+      for(const drop of drops) if(!drop.battery) collect(drop);
+      stats.photons+=region.reward;stats.xp+=region.xp;
+      callbacks.reward(region.reward,region.xp);audio.play('win');
+    }
+    stats.time=time;
+    listeners.abort();
+    shots.length=0;
+    drops.length=0;
+    target=null;
+    const animate=success&&defeatedBoss&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ending={start:last,duration:animate?1500:0};
+    callbacks.end(success,stats,Boolean(animate));
+  }
+  function draw(outroProgress=1) {
+    ctx.drawImage(sky,0,0);
+    ctx.save();ctx.fillStyle='#060b1984';ctx.fillRect(0,0,width,height);
+    for(const drop of drops) drawPickup(ctx,drop.x,drop.y+Math.sin(time*8+drop.x)*2,drop.battery);
+    for(const shot of shots) {
+      ctx.strokeStyle=shot.color;ctx.shadowColor=shot.color;ctx.shadowBlur=12;
+      ctx.lineWidth=shot.radius;ctx.lineCap='round';ctx.beginPath();
+      ctx.moveTo(shot.x-shot.vx*.019,shot.y-shot.vy*.019);ctx.lineTo(shot.x,shot.y);ctx.stroke();
+    }
+    ctx.shadowBlur=0;
+    for(const p of particles) {
+      ctx.globalAlpha=p.life/p.initial;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);
+    }
+    ctx.restore();
+    for(const unit of units) drawEnemy(ctx,unit,time);
+    drawShip(ctx,player);
+    if(finished) {
+      if(defeatedBoss&&outroProgress<1) drawBossDefeat(ctx,defeatedBoss,outroProgress,time);
+      return;
+    }
+    ctx.strokeStyle=activeFilter.color;ctx.globalAlpha=.72;
+    ctx.beginPath();ctx.arc(input.pointer.x,input.pointer.y,9,0,tau);ctx.stroke();
+    ctx.globalAlpha=1;
+    if(target) {ctx.strokeStyle='#ffecae';ctx.strokeRect(target.x-23,target.y-23,46,46);}
+  }
+  function frame(now) {
+    const dt=last===null?0:clamp((now-last)/1000,0,.033);
+    last=now;
+    if(!paused&&!finished) {
+      time+=dt;waveTime+=dt;
+      movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
+      if(player.battery<=0) finish(false);
+      else updateWaves();
+    }
+    if(finished) {
+      const elapsed=now-ending.start;
+      moveEffects(dt);
+      draw(ending.duration?clamp(elapsed/ending.duration,0,1):1);
+      if(elapsed<ending.duration) raf=requestAnimationFrame(frame);
+      return;
+    }
+    const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
+    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,wave:wave+1,boss,filter:activeFilter,
+      toast:time<toastUntil?toast:'',waveTime,time});
+    draw();
+    raf=requestAnimationFrame(frame);
+  }
+  raf=requestAnimationFrame(frame);
+  return {togglePause,dispose(){cancelAnimationFrame(raf);listeners.abort();}};
+}
