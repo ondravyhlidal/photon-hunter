@@ -320,3 +320,9 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .flight-rack.has-wheel { grid-template-columns: minmax(0,1fr); }
   .combat-mode .mission-strip { gap: 3px 7px; }
 }
+
+.schematic-part .schematic-optic,
+.schematic-part .schematic-rays { fill: none; }
+.schematic-part .schematic-optic { stroke: #b7ece5; }
+.schematic-part .schematic-rays { stroke: #e8b982; opacity: .8; }
+.schematic-part .schematic-obstruction { fill: #0b1725; fill-opacity: 1; }
