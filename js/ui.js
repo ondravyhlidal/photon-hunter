@@ -179,14 +179,12 @@ export function renderCombat(main,region,state) {
         <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}</div>
         <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
       </div>
-      <div class="combat-instruments">
-        ${flightWheel(currentRig(state).loadout)}
-        <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
-      </div>
+      ${flightWheel(currentRig(state).loadout)}
     </header>
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
+        <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
       </div>
     </div>
