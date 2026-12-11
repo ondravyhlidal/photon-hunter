@@ -1,17 +1,24 @@
 import {byId, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
-import {drawBossDefeat, drawEnemy, drawPickup, drawShip, paintSky} from './art.js';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawShip, paintSky} from './art.js';
 
-const width=1000, height=600, tau=Math.PI*2;
+const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
 const distance=(a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
 const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
 const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','1','2','3','4','5','escape','p']);
-const waveSpawns=[0,10,20,30];
+const groupCount=4;
+const randomInterval=(min,max)=>min+Math.random()*(max-min);
 
 export function createGame(canvas,region,loadout,audio,callbacks) {
-  canvas.width=width; canvas.height=height;
+  function fieldSize() {
+    const {width,height}=canvas.getBoundingClientRect();
+    const scale=600/Math.max(1,Math.min(width,height));
+    return {width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale))};
+  }
+  let {width,height}=fieldSize();
+  canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext('2d');
   const sky=document.createElement('canvas');
   sky.width=width;sky.height=height;paintSky(sky,region.id);
@@ -33,7 +40,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   const stats={kills:0, photons:0,xp:0, time:0};
   let activePosition=positions.findIndex(Boolean);
   let activeFilter=positions[activePosition]??byId[loadout.fixedFilter];
-  let wave=0,sequence=0,waveTime=0,target=null;
+  let wave=0,sequence=0,nextGroupAt=0,clearAt=null,target=null;
   let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
 
   let defeatedBoss, ending, motion, suppliedWave=-1;
@@ -50,6 +57,17 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     input.pointer.x=(event.clientX-rect.left)*width/rect.width;
     input.pointer.y=(event.clientY-rect.top)*height/rect.height;
   }
+  listen(window,'resize',()=>{
+    const size=fieldSize();
+    if(width===size.width&&height===size.height) return;
+    for(const entity of [player,input.pointer,...units,...shots,...drops,...particles,defeatedBoss].filter(Boolean)) {
+      entity.x*=size.width/width;
+      entity.y*=size.height/height;
+    }
+    width=canvas.width=sky.width=size.width;
+    height=canvas.height=sky.height=size.height;
+    paintSky(sky,region.id);
+  });
   listen(canvas,'pointermove',point);
   listen(canvas,'pointerdown',event=>{
     if(event.button!==0) return;
@@ -111,20 +129,31 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       if(!units.length) finish(true);
       return;
     }
-    if(sequence<waveSpawns.length&&waveTime>=waveSpawns[sequence]) {
-      spawn(roster[sequence%roster.length]);
-      if(sequence===3) for(const kind of roster.slice(1)) spawn(kind);
-      sequence++;
+    if(sequence===groupCount&&!units.length&&eliteSpawned) {
+      finish(true);
+      return;
     }
-    if(sequence<waveSpawns.length||units.length||waveTime<35) return;
+    if(units.length) clearAt=null;
+    else clearAt??=time+randomInterval(.8,1.7);
+    if(sequence<groupCount) {
+      if(time<Math.min(nextGroupAt,clearAt??Infinity)) return;
+      spawn(roster[sequence%roster.length]);
+      if(sequence===groupCount-1) for(const kind of roster.slice(1)) spawn(kind);
+      sequence++;
+      nextGroupAt=time+randomInterval(3,5.5);
+      clearAt=null;
+      return;
+    }
+    if(units.length||time<clearAt) return;
     if(wave===region.waves.length-1) {
-      if(!eliteSpawned) {
-        spawn(region.boss.kind,true);
-        message(`Boss incoming · ${region.boss.name}`);
-        eliteSpawned=true;
-      } else finish(true);
+      spawn(region.boss.kind,true);
+      message(`Boss incoming · ${region.boss.name}`);
+      eliteSpawned=true;
     } else {
-      wave++;sequence=0;waveTime=0;
+      wave++;
+      sequence=0;
+      nextGroupAt=time;
+      clearAt=null;
       message(`Wave ${wave+1} · Just one more sub!`);
     }
   }
@@ -178,7 +207,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     for(let i=0;i<volleys;i++) {
       const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()-.5)*accuracy*.25;
       shoot(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,angle,540+weapon.focal*.18,{
-        life:1.9,damage:damage*(player.cloud>0?.63:1),filter:activeFilter,color:activeFilter.color,radius:volleys===1?4:2.5
+        life:1.9,damage:damage*(player.cloud>0?.63:1),filter:activeFilter,color:activeFilter.color,radius:volleys===1?4:2.5,style:weapon.shotStyle,head:weapon.shotStyle==='lens'?2+weapon.focal/150:4
       });
     }
     player.battery-=weapon.energy;
@@ -316,11 +345,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     ctx.drawImage(sky,0,0);
     ctx.save();ctx.fillStyle='#060b1984';ctx.fillRect(0,0,width,height);
     for(const drop of drops) drawPickup(ctx,drop.x,drop.y+Math.sin(time*8+drop.x)*2,drop.battery);
-    for(const shot of shots) {
-      ctx.strokeStyle=shot.color;ctx.shadowColor=shot.color;ctx.shadowBlur=12;
-      ctx.lineWidth=shot.radius;ctx.lineCap='round';ctx.beginPath();
-      ctx.moveTo(shot.x-shot.vx*.019,shot.y-shot.vy*.019);ctx.lineTo(shot.x,shot.y);ctx.stroke();
-    }
+    for(const shot of shots) drawProjectile(ctx,shot);
     ctx.shadowBlur=0;
     for(const p of particles) {
       ctx.globalAlpha=p.life/p.initial;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);
@@ -341,7 +366,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     const dt=last===null?0:clamp((now-last)/1000,0,.033);
     last=now;
     if(!paused&&!finished) {
-      time+=dt;waveTime+=dt;
+      time+=dt;
       movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
       if(player.battery<=0) finish(false);
       else updateWaves();
@@ -355,7 +380,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
     callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
-      toast:time<toastUntil?toast:'',waveTime,time});
+      toast:time<toastUntil?toast:'',time});
     draw();
     raf=requestAnimationFrame(frame);
   }

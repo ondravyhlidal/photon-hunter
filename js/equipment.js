@@ -1,10 +1,10 @@
 export const weapons = [
-  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, description:'Three wide beams for hot-pixel cleanup.'},
-  {id:'lens135', name:'135 mm f/2.8 lens', focal:135, ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, description:'Fast twin beams for satellite formations.'},
-  {id:'lens200', name:'200 mm f/2.8 lens', focal:200, ratio:2.8, weight:1.3, transmission:.95, rate:6.5, energy:.35, level:3, price:350, description:'Tighter twin beams with extra reach.'},
-  {id:'refractor', name:'400 mm f/5 refractor', focal:400, ratio:5, weight:2.5, transmission:.96, rate:5, energy:.44, level:4, price:650, description:'A focused bolt with strong armor penetration.'},
-  {id:'newtonian', name:'800 mm f/4 Newtonian', focal:800, ratio:4, weight:8, transmission:.85, rate:3.4, energy:.74, level:6, price:1200, description:'Heavy single-target optics with high impact.'},
-  {id:'sct', name:'1500 mm f/10 SCT', focal:1500, ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, description:'A long-range armor breaker with a slow cadence.'}
+  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, shotStyle:'lens', ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, description:'Three wide beams for hot-pixel cleanup.'},
+  {id:'lens135', name:'135 mm f/2.8 lens', focal:135, shotStyle:'lens', ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, description:'Fast twin beams for satellite formations.'},
+  {id:'lens200', name:'200 mm f/2.8 lens', focal:200, shotStyle:'lens', ratio:2.8, weight:1.3, transmission:.95, rate:6.5, energy:.35, level:3, price:350, description:'Tighter twin beams with extra reach.'},
+  {id:'refractor', name:'400 mm f/5 refractor', focal:400, shotStyle:'airy', ratio:5, weight:2.5, transmission:.96, rate:5, energy:.44, level:4, price:650, description:'A focused bolt with strong armor penetration.'},
+  {id:'newtonian', name:'800 mm f/4 Newtonian', focal:800, shotStyle:'spikes', ratio:4, weight:8, transmission:.85, rate:3.4, energy:.74, level:6, price:1200, description:'Heavy single-target optics with high impact.'},
+  {id:'sct', name:'1500 mm f/10 SCT', focal:1500, shotStyle:'donut', ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, description:'A long-range armor breaker with a slow cadence.'}
 ];
 export const mounts = [
   {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light mount with responsive manual aiming.'},

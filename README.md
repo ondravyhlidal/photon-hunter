@@ -55,3 +55,5 @@ In Rigs → Filters, select one fixed filter for the whole mission or assign own
 Use Players to create or switch profiles. Each profile saves its own photons, experience, sectors, equipment, and rigs in this browser. An existing single-player save becomes Player 1. Restart progress keeps the player name and sound setting and returns that profile to level 1 with starter gear. Removing a player deletes that profile, and removing the last profile opens a fresh Player 1.
 
 Hα/OIII and SII/OIII dual narrowband filters cover two shield types apiece. Single-band filters deal more damage to their one matching shield type.
+
+Missions are rated on the Bortle difficulty scale from 1 to 9. Ursa Major is Bortle 1, Orion is Bortle 5, and Taurus is Bortle 9. Combat fills the game window with the flight HUD over the arena. Enemy group intervals vary within each wave, with shorter gaps when the field is clear. Projectile color follows the selected filter. Refractors show a bright core and diffraction ring, the Newtonian adds spider-vane spikes, and the SCT shows the donut of an obstructed pupil.

@@ -21,7 +21,7 @@ export function renderCampaign(main,state,selected) {
     </section>
     <div class="section-head"><h2>Mission sectors</h2></div>
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
-      <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status">${status(region,state)}</span></div>
+      <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">Bortle ${region.bortle}</div><h3>${region.name}</h3></div><span class="status">${status(region,state)}</span></div>
       <p>${selected===region.id?region.mission+' · ':''}${region.description}</p>
       <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
     </article>`).join('')}</div>`+controls;
@@ -163,21 +163,28 @@ function flightWheel(loadout) {
 export function renderCombat(main,region,state) {
   const weapon=byId[currentRig(state).loadout.weapons];
   const wheel=byId[currentRig(state).loadout.wheels];
-  main.innerHTML=heading(region.name.toUpperCase(),region.mission,'Slewing, dithering, and aligning draw battery charge. Clear every wave.')+
-    `<div class="combat-hud">
-      <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
-      <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
-      <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}</div>
-      <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
+  main.innerHTML=`<section class="arena" aria-labelledby="mission-title">
+    <canvas aria-label="Combat arena"></canvas>
+    <div class="flight-top">
+      <div class="mission-strip"><span>${region.name} · Bortle ${region.bortle}</span><h1 id="mission-title">${region.mission}</h1></div>
+      <div class="combat-hud">
+        <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
+        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
+        <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}</div>
+        <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
+      </div>
+      <div class="combat-instruments">
+        ${flightWheel(currentRig(state).loadout)}
+        <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
+      </div>
     </div>
-    ${flightWheel(currentRig(state).loadout)}
-    <div class="arena">
-      <canvas aria-label="Combat arena"></canvas>
-      <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
-      <div id="combat-toast" class="toast"></div>
-      <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
-    </div>
-    <div class="combat-toolbar">${controls}<div class="actions"><button class="secondary" data-action="pause">Pause</button></div></div>`;
+    <div id="combat-toast" class="toast"></div>
+    <div class="combat-toolbar">${controls}<div class="actions">
+      <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'♪×':'♪'}</button>
+      <button class="secondary" data-action="pause">Pause</button>
+    </div></div>
+    <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Campaign</button></div></div>
+  </section>`;
   const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
   const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');

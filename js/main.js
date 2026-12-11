@@ -34,6 +34,7 @@ function header() {
 function navigate(destination) {
   game?.dispose();game=null;
   screen=destination;
+  document.body.classList.toggle('combat-mode',screen==='combat');
   document.querySelectorAll('nav [data-screen]').forEach(button=>{
     button.classList.toggle('active',button.dataset.screen===screen);
     if(button.dataset.screen===screen) button.setAttribute('aria-current','page');
@@ -109,7 +110,15 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button) return;
   const {screen:destination,category:tab,item,region,launch:missionId,guide,action}=button.dataset;
-  if(button===mute) {state.mute=!state.mute;save();header();audio.wake();return;}
+  if(button===mute||action==='mute-flight') {
+    state.mute=!state.mute;
+    save();header();audio.wake();
+    if(action==='mute-flight') {
+      button.textContent=mute.textContent;
+      button.setAttribute('aria-pressed',String(state.mute));
+    }
+    return;
+  }
   if(destination) {notice='';navigate(destination);return;}
   if(region) {
     selected=region;navigate('campaign');

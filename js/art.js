@@ -225,3 +225,44 @@ export function drawBossDefeat(ctx,enemy,progress,time) {
   }
   ctx.restore();
 }
+
+export function drawProjectile(ctx,shot) {
+  const {x,y,vx,vy,color,radius,style,head=radius}=shot;
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+  ctx.shadowColor=color;
+  ctx.shadowBlur=12;
+  ctx.lineWidth=radius;
+  ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(x-vx*.023,y-vy*.023);
+  const trailEnd=style ? .014 : 0;
+  ctx.lineTo(x-vx*trailEnd,y-vy*trailEnd);
+  ctx.stroke();
+  if(style) {
+    ctx.translate(x,y);
+    ctx.lineWidth=style==='lens'?1:1.6;
+    if(style==='donut'||style==='spikes'||style==='airy') {
+      ctx.beginPath();
+      ctx.arc(0,0,radius*(style==='donut'?1.65:1.33),0,Math.PI*2);
+      ctx.stroke();
+    }
+    if(style==='lens'||style==='airy') {
+      ctx.beginPath();
+      ctx.arc(0,0,head*(style==='lens'?.82:.48),0,Math.PI*2);
+      ctx.fill();
+    }
+    if(style==='spikes') {
+      const inner=radius*1.35, outer=radius*3;
+      ctx.lineWidth=1.2;
+      ctx.beginPath();
+      for(const side of [-1,1]) {
+        ctx.moveTo(side*inner,0);ctx.lineTo(side*outer,0);
+        ctx.moveTo(0,side*inner);ctx.lineTo(0,side*outer);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
