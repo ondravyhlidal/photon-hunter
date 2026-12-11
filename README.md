@@ -70,3 +70,7 @@ Each optic names a real instrument with a stylized illustration. Mounts and opti
 Every rig includes a 70% QE, 3.76 µm camera. Optional cameras have different quantum efficiency (QE) and pixel sizes. Higher QE raises shot damage. Smaller pixels tighten the spread, and larger pixels widen it while building exposure signal faster.
 
 Hot and Dark Pixels damage rigs on contact. Active Cooling fits an accessory slot and uses battery charge to power a 30-point shield against Dark Pixels. The shield recovers 6 points per second starting 2.5 seconds after the last Dark Pixel hit. Dark Calibration fits the processing slot and reduces damage from both pixel types by 40% before the shield absorbs it.
+
+### Ground power supplies
+
+Choose a battery under Rigs → Power supplies. The standard supply holds 175 charge. The Larger battery holds 230, the Big Power Bank holds 285, and the Field Power Station holds 350. Ground supplies use no payload weight or accessory slot. Each rig can reserve one owned power supply. Previously installed Larger batteries move to the power slot automatically.

@@ -1,4 +1,4 @@
-import {byId, cameraFor, integratedCamera, maxExposure, payload, spectralMultiplier, wheelFilters} from './equipment.js';
+import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
@@ -27,7 +27,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const cooler=accessories.has('cooler')?byId.cooler:null;
   const shieldCapacity=cooler?.shield??0;
   const calibration=byId[loadout.processing]?.reduction??0;
-  const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);
+  const maximum=powerFor(loadout).capacity;
   const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,shield:shieldCapacity,shieldReadyAt:0,shieldFlash:0,invulnerable:0,cooldown:0,cloud:0};
   const input={keys:new Set(), pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];

@@ -38,7 +38,6 @@ export function cameraFor(loadout) {
 }
 export const accessories = [
   {id:'cooler', name:'Active Cooling', weight:.40, energy:.24, shield:30, recharge:6, rechargeDelay:2.5, level:2, price:155, description:'Powers a 30-point shield against Dark Pixels. The shield recharges after 2.5 seconds without a Dark Pixel hit. Uses battery charge in flight.'},
-  {id:'battery', name:'Larger battery', weight:.65, bonus:55, level:2, price:135, description:'Adds 55 points to your battery capacity.'},
   {id:'heater', name:'Dew heater', weight:.25, energy:.13, level:3, price:185, description:'Protects optics from clouds and debuffs.'},
   {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Reduces long-exposure drift and preserves concentrated shot power. Use G to toggle guiding in flight.'},
   {id:'focus', name:'Electronic focuser', weight:.35, energy:.14, level:7, price:525, description:'Reduces shot dispersion around each beam.'}
@@ -47,8 +46,17 @@ export const wheels = [
   {id:'small-wheel', name:'Small filter wheel', positions:3, weight:.25, level:2, price:110, description:'Switch between three numbered positions in flight.'},
   {id:'large-wheel', name:'Large filter wheel', positions:5, weight:.45, level:4, price:260, description:'Switch between five numbered positions in flight.'}
 ];
-export const catalog = {weapons, mounts, cameras, filters, wheels, accessories, processing};
-export const labels = {weapons:'Optics', mounts:'Mounts', cameras:'Cameras', filters:'Filters', wheels:'Filter wheels', accessories:'Accessories', processing:'Processing'};
+export const defaultPower={name:'Standard supply',capacity:175};
+export const powerSupplies = [
+  {id:'battery', name:'Larger battery', capacity:230, weight:0, level:2, price:135, description:'A ground battery with 55 more charge than the standard supply.'},
+  {id:'power-bank', name:'Big Power Bank', capacity:285, weight:0, level:4, price:360, description:'A high-capacity ground power bank with 110 extra charge for longer sessions.'},
+  {id:'field-station', name:'Field Power Station', capacity:350, weight:0, level:6, price:650, description:'A ground station with twice the standard capacity.'}
+];
+export function powerFor(loadout) {
+  return byId[loadout.power]??defaultPower;
+}
+export const catalog = {weapons, mounts, cameras, filters, wheels, accessories, power:powerSupplies, processing};
+export const labels = {weapons:'Optics', mounts:'Mounts', cameras:'Cameras', filters:'Filters', wheels:'Filter wheels', accessories:'Accessories', power:'Power supplies', processing:'Processing'};
 export const byId = Object.fromEntries(Object.values(catalog).flat().map(item => [item.id,item]));
 export function wheelFilters(loadout) {
   const capacity=byId[loadout.wheels]?.positions??0;
@@ -60,7 +68,7 @@ function opticalTrain(loadout) {
     : [loadout.fixedFilter];
 }
 export function mountedItems(loadout) {
-  return [loadout.mounts,loadout.weapons,loadout.cameras,loadout.processing,...opticalTrain(loadout),...loadout.accessories].filter(id=>id&&id!=='clear');
+  return [loadout.mounts,loadout.weapons,loadout.cameras,loadout.processing,loadout.power,...opticalTrain(loadout),...loadout.accessories].filter(id=>id&&id!=='clear');
 }
 export function copiesOwned(state,id) {
   return state.owned.filter(item=>item===id).length;

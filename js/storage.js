@@ -5,11 +5,21 @@ const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
 let roster;
 const defaultLoadout = () => ({
-  weapons:'lens50', mounts:'tracker', cameras:null, processing:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
+  weapons:'lens50', mounts:'tracker', cameras:null, processing:null, power:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
 const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
   rigs:[{name:'Rig 1',loadout:defaultLoadout()}], activeRig:0});
+function migratePower(progress) {
+  let changed=false;
+  for(const {loadout} of progress.rigs) {
+    if(!loadout.accessories.includes('battery')) continue;
+    loadout.power??='battery';
+    loadout.accessories=loadout.accessories.filter(id=>id!=='battery');
+    changed=true;
+  }
+  return changed;
+}
 function migrateProgress(saved) {
   const fresh=initial();
   if(!saved) return fresh;
@@ -19,6 +29,7 @@ function migrateProgress(saved) {
   const rigs=oldRigs?.length?oldRigs:[{name:'Rig 1',loadout:migrated}];
   const selected=Number.isInteger(activeRig)&&rigs[activeRig]?activeRig:0;
   const state={...fresh,...progress,rigs,activeRig:selected};
+  migratePower(state);
   if(!saved.inventoryVersion) reserveLegacyGear(state);
   state.inventoryVersion=1;
   return state;
@@ -31,6 +42,8 @@ export function load() {
     if(saved?.players?.length) {
       roster=saved;
       if(!activePlayer()) roster.activeId=roster.players[0].id;
+      const migrations=roster.players.map(player=>migratePower(player.progress));
+      if(migrations.some(Boolean)) save();
       return activePlayer().progress;
     }
   } catch { /* Continue with the previous single-player save if available. */ }
@@ -80,6 +93,7 @@ function reserveLegacyGear(state) {
     gear.weapons=reserve(gear.weapons);
     gear.cameras=reserve(gear.cameras);
     gear.processing=reserve(gear.processing);
+    gear.power=reserve(gear.power);
     gear.accessories=gear.accessories.map(reserve).filter(Boolean);
     gear.wheels=reserve(gear.wheels);
     if(gear.wheels) {
