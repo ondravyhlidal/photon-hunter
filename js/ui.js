@@ -198,7 +198,7 @@ function flightWheel(loadout) {
   };
   return `<aside class="flight-wheel" aria-label="Filter wheel">
     <div class="wheel-face" aria-hidden="true">${positions.map(position).join('')}</div>
-    <div><h2>${byId[loadout.wheels].name} · Number keys</h2><ul>${positions.map((filter,index)=>`<li data-wheel-position="${index}" style="--slot-color:${filter?.color??'#6e7890'}"><kbd>${index+1}</kbd> ${filter?.name??'Unassigned'}</li>`).join('')}</ul></div>
+    <div><h2>${byId[loadout.wheels].name} · Number keys</h2><ul>${positions.map((filter,index)=>`<li data-wheel-position="${index}" style="--slot-color:${filter?.color??'#6e7890'}"><kbd>${index+1}</kbd><span title="${filter?.name??'Unassigned'}">${filter?.name??'Unassigned'}</span></li>`).join('')}</ul></div>
   </aside>`;
 }
 
@@ -209,30 +209,34 @@ export function renderCombat(main,region,state) {
   const camera=cameraFor(loadout);
   const power=powerFor(loadout);
   const shields=shieldsFor(loadout);
+  const shieldSlots=[byId.cooler,byId['flat-calibration']];
   main.innerHTML=`<section class="flight-layout" aria-labelledby="mission-title">
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
-      <div class="flight-rack${wheel?' has-wheel':''}">
-        <div class="metric flight-optics"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
-          <small class="camera-readout">${camera.name} · ${cameraStats(camera)}</small>
-          <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
-          <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
+      <div class="flight-rack">
+        <div class="metric flight-power"><small id="battery-label">BATTERY</small><strong id="charge"></strong><small title="${power.name}">${power.name}</small><progress id="battery-bar" aria-label="Battery charge"></progress>
+          ${shieldSlots.map(shield=>{
+            const installed=shields.some(equipment=>equipment.id===shield.id);
+            return `<div class="shield-slot"${installed?'':' aria-hidden="true"'}>
+              <small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
+              <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>
+            </div>`;
+          }).join('')}
         </div>
-        ${flightWheel(loadout)}
+        <div class="metric flight-status">
+          <div><small>PHOTONS</small><strong id="mission-wallet"></strong><small id="flight-level"></small><progress id="xp-bar" aria-label="Experience progress"></progress></div>
+          <div><small>WAVE</small><strong id="wave"></strong><small id="flight-time"></small></div>
+        </div>
+        <div class="metric flight-optics"><small>OPTICS ${wheel?'/ FILTER':'/ FIXED FILTER'}</small>
+          <div class="instrument-line"><strong title="${weapon.name}">${weapon.name}</strong> · <span id="filter"></span></div>
+          <small class="camera-readout" title="${camera.name} · ${cameraStats(camera)}">${camera.name} · ${cameraStats(camera)}</small>
+          <small id="exposure-readout">EXPOSURE · 0.0 s</small>
+          <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
+          <small id="guiding-state" class="guiding-slot"></small>
+        </div>
+        <div class="flight-wheel-slot">${flightWheel(loadout)}</div>
       </div>
     </header>
-    <div class="flight-readings">
-      <div class="flight-port">
-        <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><small>${power.name}</small><progress id="battery-bar" aria-label="Battery charge"></progress>
-          ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
-            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
-        </div>
-      </div>
-      <div class="flight-starboard">
-        <div class="metric"><small>PHOTONS</small><strong id="mission-wallet"></strong><small id="flight-level"></small><progress id="xp-bar" aria-label="Experience progress"></progress></div>
-        <div class="metric"><small>WAVE</small><strong id="wave"></strong><small id="flight-time"></small></div>
-      </div>
-    </div>
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
@@ -272,11 +276,11 @@ export function renderCombat(main,region,state) {
     text(refs['flight-level'],`LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
     refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';
-    refs.filter.style.color=frame.filter.color;text(refs.filter,frame.filter.name);
+    refs.filter.style.color=frame.filter.color;refs.filter.title=frame.filter.name;text(refs.filter,frame.filter.name);
     refs['exposure-meter'].value=frame.exposure;
     const exposureLabel=frame.queued?'RELEASING':frame.exposure>=maxExposure?'EXPOSURE FULL':'EXPOSURE';
     text(refs['exposure-readout'],`${exposureLabel} · ${frame.exposure.toFixed(1)} s`);
-    text(refs['guiding-state'],frame.guideInstalled?(frame.guiding?'GUIDING ON':'GUIDING OFF'):'UNGUIDED');
+    text(refs['guiding-state'],frame.guideInstalled?(frame.guiding?'GUIDING ON':'GUIDING OFF'):'');
     if(shownPosition!==frame.activePosition) {
       shownPosition=frame.activePosition;
       wheelPositions.forEach(position=>{
