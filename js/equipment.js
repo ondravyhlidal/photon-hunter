@@ -12,11 +12,17 @@ export const mounts = [
   {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories, with GoTo support.'}
 ];
 export const filters = [
-  {id:'clear', name:'No filter', color:'#83f4df', shield:null, weight:0, level:1, price:0, description:'Maximum broadband damage.'},
-  {id:'lp', name:'Light pollution filter', color:'#ffc975', shield:'light', weight:.1, level:2, price:95, description:'Cuts through light pollution shields.'},
-  {id:'ha', name:'H-alpha filter', color:'#ff809d', shield:'hydrogen', weight:.12, level:3, price:180, description:'Penetrates hydrogen shields. Reduces broadband damage.'},
-  {id:'oiii', name:'OIII filter', color:'#83ddff', shield:'oxygen', weight:.12, level:4, price:240, description:'Penetrates oxygen shields. Reduces broadband damage.'}
+  {id:'clear', name:'No filter', color:'#83f4df', bands:[], broadband:1, weight:0, level:1, price:0, description:'Maximum broadband damage.'},
+  {id:'lp', name:'Light pollution filter', color:'#ffc975', bands:['light'], broadband:.87, weight:.1, level:2, price:95, description:'Cuts through light pollution shields.'},
+  {id:'ha', name:'H-alpha filter', color:'#ff809d', bands:['hydrogen'], broadband:.72, weight:.12, level:3, price:180, description:'Penetrates hydrogen shields. Reduces broadband damage.'},
+  {id:'oiii', name:'OIII filter', color:'#83ddff', bands:['oxygen'], broadband:.72, weight:.12, level:4, price:240, description:'Penetrates oxygen shields. Reduces broadband damage.'},
+  {id:'ha-oiii', name:'Hα/OIII dual narrowband', color:'#c5a5ff', bands:['hydrogen','oxygen'], broadband:.72, matched:1.55, weight:.13, level:4, price:325, description:'Counters hydrogen and oxygen shields. Single-band filters hit their matching shields harder.'},
+  {id:'sii-oiii', name:'SII/OIII dual narrowband', color:'#b8e889', bands:['sulfur','oxygen'], broadband:.72, matched:1.55, weight:.14, level:5, price:375, description:'Counters sulfur and oxygen shields. Single-band filters hit their matching shields harder.'}
 ];
+export function spectralMultiplier(filter,shield) {
+  if(!shield) return filter.broadband;
+  return filter.bands.includes(shield)?filter.matched??1.8:.64;
+}
 export const accessories = [
   {id:'battery', name:'Larger battery', weight:.65, bonus:55, level:2, price:135, description:'Adds 55 points to your battery capacity.'},
   {id:'heater', name:'Dew heater', weight:.25, energy:.13, level:3, price:185, description:'Protects optics from clouds and debuffs.'},

@@ -1,4 +1,4 @@
-import {regions,unlocked} from './campaign.js';
+import {randomBossDefeat,regions,unlocked} from './campaign.js';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
@@ -30,7 +30,7 @@ export function renderCampaign(main,state,selected) {
 }
 
 export function renderHome(main) {
-  main.innerHTML=`<section class="surface hero"><canvas width="1200" height="600" aria-hidden="true"></canvas><div class="eyebrow">DEEP SKY ARCADE</div><h1>Photon <span class="accent">Hunter</span></h1><p>The universe is tired of being photographed. Mount your optics, fight back, and take back the night sky.</p><div class="actions"><button class="primary" data-screen="campaign">Open Sky Campaign →</button><button class="secondary" data-screen="loadout">View rig</button></div>${controls}</section>`;
+  main.innerHTML=`<section class="surface hero"><canvas width="1200" height="600" aria-hidden="true"></canvas><div class="eyebrow">DEEP SKY ARCADE</div><h1>Photon <span class="accent">Hunter</span></h1><p>The universe is tired of being photographed. Mount your optics, fight back, and take back the night sky.</p><div class="actions"><button class="primary" data-screen="campaign">Open Sky Campaign →</button><button class="secondary" data-screen="loadout">View rigs</button></div>${controls}</section>`;
   paintSky(main.querySelector('canvas'));
 }
 
@@ -95,7 +95,7 @@ export function renderGear(main,screen,state,category,notice) {
     if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rig',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
+  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
     ${!shopping&&category==='filters'?rigFilters(state):`<div class="items">${tabItems.map(item=>{
       const owned=copiesOwned(state,item.id), available=copiesAvailable(state,item.id);
@@ -124,7 +124,7 @@ export function changeGear(state,screen,category,id) {
   if(screen==='shop') {
     if(id==='clear'||state.photons<item.price||experience(state.xp).level<item.level) return '';
     state.photons-=item.price;state.owned.push(id);
-    return `${item.name} purchased. Configure it in Rig.`;
+    return `${item.name} purchased. Configure it in Rigs.`;
   }
   if(!state.owned.includes(id)||category==='filters') return '';
   const next={...currentRig(state).loadout};
@@ -222,18 +222,19 @@ export function renderCombat(main,region,state) {
       text(refs.charge,`0 / ${refs['battery-bar'].max}`);
     }
     const arena=main.querySelector('.arena');
+    const defeatLine=success?randomBossDefeat():'';
     if(animate) {
       const banner=document.createElement('div');
       banner.className='victory-banner';
       banner.setAttribute('role','status');
-      banner.innerHTML=`<small>${region.boss.name}</small><strong>${region.boss.result}</strong>`;
+      banner.innerHTML=`<small>${region.boss.name}</small><strong>${defeatLine}</strong>`;
       arena.append(banner);
       banner.addEventListener('animationend',()=>banner.remove(),{once:true});
     }
     const report=document.createElement('section');
     report.className=animate?'field-results reveal':'field-results';
     report.setAttribute('aria-labelledby','flight-results');
-    report.innerHTML=resultMarkup(region,success,stats,state);
+    report.innerHTML=resultMarkup(region,success,stats,state,defeatLine);
     arena.append(report);
     const focusReport=()=>report.querySelector('h2').focus({preventScroll:true});
     if(animate) report.addEventListener('animationend',focusReport,{once:true});
@@ -244,13 +245,13 @@ export function renderCombat(main,region,state) {
 function formatTime(seconds) {
   return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
 }
-function resultMarkup(region,success,stats,state) {
+function resultMarkup(region,success,stats,state,defeatLine) {
   const next=regions[regions.indexOf(region)+1];
   const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
     <div class="eyebrow">${region.name.toUpperCase()}</div>
     <h2 id="flight-results" tabindex="-1">${success?'Sector conquered':'Parking mount...'}</h2>
-    <p>${success?region.boss.result:'Battery depleted. You kept the photons and experience you earned.'}</p>
+    <p>${success?defeatLine:'Battery depleted. You kept the photons and experience you earned.'}</p>
     <div class="summary">${metrics.map(([key,value])=>`<div class="metric"><small>${key}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="actions">
       ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.name} →</button>`:''}

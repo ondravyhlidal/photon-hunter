@@ -6,5 +6,6 @@ export const enemies = {
   tower:{name:'Light Pollution Tower',hp:100,speed:0,size:23,color:'#ffc975',count:1,fire:1.6,shield:'light',photons:18,xp:10},
   hydrogen:{name:'Hydrogen Guardian',hp:119,speed:83,size:24,color:'#ff728c',count:1,fire:1.2,shield:'hydrogen',armor:.78,photons:22,xp:12},
   oxygen:{name:'Oxygen Guardian',hp:130,speed:94,size:24,color:'#70e9ff',count:1,fire:1.15,shield:'oxygen',armor:.72,photons:24,xp:13},
+  sulfur:{name:'Sulfur Guardian',hp:119,speed:83,size:24,color:'#ebba5e',count:1,fire:1.2,shield:'sulfur',armor:.78,photons:22,xp:12},
   boss:{name:'The Crab Nebula',hp:1300,speed:60,size:52,color:'#ff799a',count:1,fire:.75,armor:.75,photons:120,xp:85}
 };

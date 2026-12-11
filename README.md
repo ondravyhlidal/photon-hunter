@@ -29,7 +29,7 @@ To host publicly, upload `index.html`, `css/`, and `js/` together to a static ho
 
 Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, shooting, slewing, dithering, and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
 
-Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rig. Your first rig can be renamed in Rig. Levels 3, 5, and 7 each unlock one additional preset slot. Create an empty rig, equip a mount and optic, and select which rig to fly. Each installed item reserves one owned copy, even on an inactive rig. Buy additional copies in Equipment Shop or remove an item from another rig to free it. The open No filter position is built in. Older saves that shared gear keep the active rig first and release conflicting assignments from the other rigs. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
+Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rigs. Your first rig can be renamed in Rigs. Levels 3, 5, and 7 each unlock one additional preset slot. Create an empty rig, equip a mount and optic, and select which rig to fly. Each installed item reserves one owned copy, even on an inactive rig. Buy additional copies in Equipment Shop or remove an item from another rig to free it. The open No filter position is built in. Older saves that shared gear keep the active rig first and release conflicting assignments from the other rigs. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
 
 ## Project structure
 
@@ -48,8 +48,10 @@ Each campaign sector has a Field guide button with illustrated enemies, bosses, 
 
 ### Filters and wheels
 
-In Rig → Filters, select one fixed filter for the whole mission or assign owned filters to numbered positions on an installed wheel. The small wheel has three positions and the large wheel has five. The first assigned position is active at launch. During a mission, the numbered wheel and its legend show assigned filters and highlight the active position. “No filter” is an assignable open position. An unassigned position cannot be selected in flight. Existing saves preserve owned gear and use the first previously equipped filter as the fixed filter.
+In Rigs → Filters, select one fixed filter for the whole mission or assign owned filters to numbered positions on an installed wheel. The small wheel has three positions and the large wheel has five. The first assigned position is active at launch. During a mission, the numbered wheel and its legend show assigned filters and highlight the active position. “No filter” is an assignable open position. An unassigned position cannot be selected in flight. Existing saves preserve owned gear and use the first previously equipped filter as the fixed filter.
 
 ### Local players
 
 Use Players to create or switch profiles. Each profile saves its own photons, experience, sectors, equipment, and rigs in this browser. An existing single-player save becomes Player 1. Restart progress keeps the player name and sound setting and returns that profile to level 1 with starter gear. Removing a player deletes that profile, and removing the last profile opens a fresh Player 1.
+
+Hα/OIII and SII/OIII dual narrowband filters cover two shield types apiece. Single-band filters deal more damage to their one matching shield type.

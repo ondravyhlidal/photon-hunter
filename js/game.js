@@ -1,4 +1,4 @@
-import {byId, payload, wheelFilters} from './equipment.js';
+import {byId, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawShip, paintSky} from './art.js';
 
@@ -202,7 +202,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       if(kind==='satellite') {
         heading+=Math.sin(time*2.7+enemy.phase)*.85;
         if(range<130) heading+=1.75;
-      } else if (['hydrogen','oxygen','boss','cloud'].includes(kind)) {
+      } else if (['hydrogen','oxygen','sulfur','boss','cloud'].includes(kind)) {
         const orbit=kind==='boss'?230:kind==='cloud'?190:175;
         if(range<orbit) heading+=range<orbit*.63?2.45:1.6;
         if(kind==='boss'&&enemy.hp<enemy.maxHp*.36) pace*=1.35;
@@ -219,7 +219,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       if(enemy.fire>0) continue;
       const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
       enemy.fire=def.fire*(kind==='boss'?1-phase*.19:1);
-      const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:kind==='hydrogen'?3:1;
+      const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:(kind==='hydrogen'||kind==='sulfur')?3:1;
       for(let i=0;i<count;i++) {
         const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
         shoot(enemy.x,enemy.y,direction,kind==='cloud'?145:kind==='boss'?225:245,{
@@ -261,7 +261,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
         const enemy=units.find(unit=>unit.hp>0&&distance(shot,unit)<unit.size+shot.radius);
         if(enemy) {
           const shield=enemy.shield||(enemy.covered?'light':null);
-          const spectral=shield&&shield===shot.filter.shield?1.8:shield?.64:shot.filter.id==='clear'?1:shot.filter.id==='lp'?.87:.72;
+          const spectral=spectralMultiplier(shot.filter,shield);
           const armor=enemy.def.armor??1;
           const penetration=Math.min(.99,armor+weapon.focal/1800);
           enemy.hp-=shot.damage*spectral*penetration;

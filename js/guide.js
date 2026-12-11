@@ -8,7 +8,8 @@ const descriptions={
   cloud:'Their purple shots fog your optics and lower damage for a few seconds. A dew heater keeps your optics clear.',
   tower:'A stationary floodlight that shoots and shields nearby enemies. A light pollution filter cuts through the glow.',
   hydrogen:'An orbiting guardian that fires three bolts at a time. H-alpha punches through its red shield.',
-  oxygen:'A fast guardian with a cyan shield. Switch to OIII to hit it harder.',
+  oxygen:'A fast guardian with a cyan shield. Switch to a filter that passes OIII to hit it harder.',
+  sulfur:'An orbiting guardian that fires three bolts at a time. SII/OIII cuts through its amber sulfur shield.',
   boss:'The pulsar starts with aimed bursts. As the Crab weakens, the cannon switches to increasingly dense spinning volleys.'
 };
 const bossDescriptions={
