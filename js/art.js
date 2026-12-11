@@ -1,8 +1,24 @@
-export const constellations = [
-  [[6,74],[11,61],[15,59],[19,49],[26,47],[28,62],[21,66],[19,49]],
-  [[43,24],[48,34],[54,29],[59,18],[54,29],[53,48],[58,63],[53,48],[50,49],[47,51],[44,64],[47,51],[48,34]],
-  [[73,65],[79,50],[88,39],[94,27],[88,39],[82,56],[88,67],[92,73]]
-];
+import {constellations,projectStars} from './constellations.js';
+
+const skyThemes={
+  atlas:{seed:4818,stars:930,base:[7,12,28],low:[69,155,218],high:[184,82,268],shape:(u,v,cloud)=>{
+    const lane=.54-.25*Math.sin(u*4.2-.5)+.09*Math.sin(u*10);
+    return Math.exp(-Math.pow((v-lane+(cloud-.5)*.49)/.29,2));
+  }},
+  ursa:{seed:2365,stars:610,base:[5,13,28],low:[24,122,168],high:[56,186,225],shape:(u,v,cloud)=>{
+    const lane=.15+.27*u+.06*Math.sin(u*8);
+    return .8*Math.exp(-Math.pow((v-lane+(cloud-.5)*.3)/.19,2));
+  }},
+  orion:{seed:8921,stars:440,base:[17,8,27],low:[100,56,200],high:[237,69,166],shape:(u,v,cloud)=>{
+    const x=(u-.29)/.42,y=(v-.55+(cloud-.5)*.38)/.43;
+    return 1.42*Math.exp(-(x*x+y*y));
+  }},
+  taurus:{seed:1327,stars:710,base:[16,13,20],low:[138,112,74],high:[232,139,83],shape:(u,v,cloud)=>{
+    const lane=.88-.64*u+(cloud-.5)*.36;
+    const distance=(v-lane)/.29;
+    return 1.1*Math.exp(-distance*distance)*(1-.62*Math.exp(-distance*distance*13));
+  }}
+};
 
 function randomGenerator(seed) {
   return () => {
@@ -11,10 +27,11 @@ function randomGenerator(seed) {
   };
 }
 
-export function paintSky(canvas, detail = true) {
+export function paintSky(canvas,themeName='atlas') {
+  const theme=skyThemes[themeName]??skyThemes.atlas;
   const {width:w,height:h} = canvas;
   const ctx = canvas.getContext('2d');
-  const random = randomGenerator(4818);
+  const random = randomGenerator(theme.seed);
   const grid = Array.from({length:4096},random);
   const noise = (x,y) => {
     const ix = Math.floor(x), iy = Math.floor(y);
@@ -28,20 +45,19 @@ export function paintSky(canvas, detail = true) {
   const brush=layer.getContext('2d'), pixels=brush.createImageData(480,220);
   for(let y=0;y<220;y++) for(let x=0;x<480;x++) {
     const u=x/480,v=y/220;
-    const swirl = .54 - .25*Math.sin(u*4.2-.5) + .09*Math.sin(u*10);
     const cloud = noise(u*7,v*6)*.49 + noise(u*16,v*15)*.27 + noise(u*38,v*35)*.15 + noise(u*87,v*83)*.09;
-    const ridge = Math.exp(-Math.pow((v-swirl+(cloud-.5)*.49)/.29,2));
-    const glow = Math.pow(Math.max(0,cloud-.23)*ridge,1.42);
-    const purple = .5+.5*Math.sin(u*9-1);
+    const glow=Math.pow(Math.max(0,cloud-.23)*theme.shape(u,v,cloud),1.42);
+    const mix=.5+.5*Math.sin(u*9-1);
     const i=(y*480+x)*4;
-    pixels.data[i]=7+glow*(69+purple*115);
-    pixels.data[i+1]=12+glow*(155-purple*73);
-    pixels.data[i+2]=28+glow*(218+purple*50);
+    for(let channel=0;channel<3;channel++) {
+      const hue=theme.low[channel]*(1-mix)+theme.high[channel]*mix;
+      pixels.data[i+channel]=theme.base[channel]+glow*hue;
+    }
     pixels.data[i+3]=255;
   }
   brush.putImageData(pixels,0,0);
   ctx.drawImage(layer,0,0,w,h);
-  for(let i=0;i<(detail?930:490);i++) {
+  for(let i=0;i<theme.stars;i++) {
     const x=random()*w,y=random()*h, size=random();
     const alpha=(random()*.66+.1)*(size>.95?1:.72);
     ctx.fillStyle=i%7===0?`rgba(175,161,255,${alpha})`:`rgba(198,223,255,${alpha})`;
@@ -49,21 +65,46 @@ export function paintSky(canvas, detail = true) {
     ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
     if(size>.988) star(ctx,x,y,radius*4,'#a9c7ff');
   }
-  if (!detail) return;
-  ctx.strokeStyle='#8296c021'; ctx.lineWidth=1;
+}
+
+export function paintCampaignMap(canvas,regions) {
+  paintSky(canvas);
+  const {width:w,height:h}=canvas;
+  const ctx=canvas.getContext('2d');
+  ctx.strokeStyle='#8296c021';ctx.lineWidth=1;
   for(let x=w/20;x<w;x+=w/20) {ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
   for(let y=h/10;y<h;y+=h/10) {ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   ctx.strokeStyle='#9bbcee44';ctx.setLineDash([4,7]);ctx.beginPath();
-  ctx.moveTo(w*.23,h*.55);ctx.quadraticCurveTo(w*.35,h*.32,w*.51,h*.36);
-  ctx.quadraticCurveTo(w*.65,h*.31,w*.79,h*.53);ctx.stroke();ctx.setLineDash([]);
-  const colors=['#76e6d9','#b29dff','#83bfff'];
-  constellations.forEach((points,index) => {
-    ctx.strokeStyle=colors[index]+'79';ctx.beginPath();
-    points.forEach(([x,y],i) => i?ctx.lineTo(x*w/100,y*h/100):ctx.moveTo(x*w/100,y*h/100));
-    ctx.stroke();
-    points.forEach(([x,y],i) => star(ctx,x*w/100,y*h/100,i%3===0?7:4,colors[index]));
+  regions.forEach((region,index)=>{
+    const x=w*region.x/100,y=h*region.y/100;
+    if(index) ctx.lineTo(x,y);
+    else ctx.moveTo(x,y);
   });
+  ctx.stroke();ctx.setLineDash([]);
 }
+
+export function paintConstellation(canvas,id,color) {
+  const {width,height}=canvas;
+  const ctx=canvas.getContext('2d');
+  const constellation=constellations[id];
+  const points=projectStars(constellation,width,height,22);
+  ctx.strokeStyle=color+'ad';
+  ctx.lineWidth=2;
+  for(const path of constellation.lines) {
+    ctx.beginPath();
+    path.forEach((name,index)=>{
+      const {x,y}=points[name];
+      if(index) ctx.lineTo(x,y);
+      else ctx.moveTo(x,y);
+    });
+    ctx.stroke();
+  }
+  for(const [name,{x,y,magnitude}] of Object.entries(points)) {
+    const size=Math.max(2.1,7-magnitude*1.1);
+    star(ctx,x,y,size,name==='Aldebaran'||name==='Betelgeuse'?'#ffbd91':color);
+  }
+}
+
 function star(ctx,x,y,size,color) {
   ctx.save();ctx.translate(x,y);
   ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=10;

@@ -14,7 +14,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   canvas.width=width; canvas.height=height;
   const ctx=canvas.getContext('2d');
   const sky=document.createElement('canvas');
-  sky.width=width;sky.height=height;paintSky(sky,false);
+  sky.width=width;sky.height=height;paintSky(sky,region.id);
   const mount=byId[loadout.mounts], weapon=byId[loadout.weapons];
   const accessories=new Set(loadout.accessories);
   const maximum=175+(accessories.has('battery')?byId.battery.bonus:0);

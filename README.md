@@ -27,7 +27,7 @@ To host publicly, upload `index.html`, `css/`, and `js/` together to a static ho
 | Esc or P | Pause or resume |
 | ♪ in the header | Toggle sound |
 
-Approach glowing photons to collect them. Amber battery pickups restore charge. In Taurus, the first Oxygen Guardian defeated in each wave drops a battery. These Taurus batteries stay available until collected or the mission ends. Enemy hits, shooting, slewing, dithering, and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
+Approach glowing photons to collect them. Amber battery pickups restore charge. Enemy hits, shooting, slewing, dithering, and powered equipment drain your battery. Acquire an enemy with GoTo, then use an autoguider to predict its motion and keep the optics on target. The mission success bonus includes any photons still floating in the arena.
 
 Earn experience by defeating enemies and completing missions. Spend photons in Equipment Shop and assemble your rig from owned gear in Rig. Your first rig can be renamed in Rig. Levels 3, 5, and 7 each unlock one additional preset slot. Create an empty rig, equip a mount and optic, and select which rig to fly. Each installed item reserves one owned copy, even on an inactive rig. Buy additional copies in Equipment Shop or remove an item from another rig to free it. The open No filter position is built in. Older saves that shared gear keep the active rig first and release conflicting assignments from the other rigs. Filters, filter wheels, and accessories count toward payload, and mounts limit accessory slots. A failed or restarted flight preserves photons already collected and XP already earned. Conquered missions can be replayed.
 
@@ -37,7 +37,7 @@ Earn experience by defeating enemies and completing missions. Spend photons in E
 - `js/equipment.js`, `js/enemies.js` and `js/campaign.js` define equipment, opponents and missions.
 - `js/ui.js` renders screens and applies equipment changes.
 - `js/storage.js` manages local progress and level thresholds.
-- `js/art.js` generates the star field and vector sprites. `js/audio.js` synthesizes sound effects using Web Audio.
+- `js/art.js` generates the sector backdrops and vector sprites. `js/constellations.js` projects J2000 star coordinates into north-up, east-left charts of the Big Dipper, Orion, and Taurus. `js/audio.js` synthesizes sound effects using Web Audio.
 - `js/main.js` wires the screens, saved state and combat together.
 
 ## Scope and known issues

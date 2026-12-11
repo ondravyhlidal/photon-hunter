@@ -1,7 +1,8 @@
 import {regions,unlocked} from './campaign.js';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
-import {paintSky} from './art.js';
+import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
+import {constellations} from './constellations.js';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
@@ -12,10 +13,11 @@ export function renderCampaign(main,state,selected) {
   const ready=canFly(currentRig(state).loadout);
   main.innerHTML=heading('OBSERVATION PLANNER','Sky Campaign','Clear the night sky, one constellation at a time.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
     `<section class="map" aria-label="Campaign star map">
-      <canvas width="1200" height="460" aria-hidden="true"></canvas>
+      <canvas class="map-sky" width="1200" height="460" aria-hidden="true"></canvas>
+      ${regions.map(region=>`<canvas class="sector-chart" width="312" height="230" data-chart="${region.id}" style="left:${region.x}%;top:calc(${region.y}% - 24px)" role="img" aria-label="${constellations[region.id].name}"></canvas>`).join('')}
       <span class="map-label"><i class="signal"></i> DEEP SKY SURVEY</span>
       ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${unlocked(region,state)?'':'locked'}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong></button>`).join('')}
-      <span class="map-scale">RA 00h–24h <span>✦ J2000</span></span>
+      <span class="map-scale">NORTH UP · EAST LEFT <span>✦ J2000</span></span>
     </section>
     <div class="section-head"><h2>Mission sectors</h2></div>
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
@@ -23,7 +25,8 @@ export function renderCampaign(main,state,selected) {
       <p>${selected===region.id?region.mission+' · ':''}${region.description}</p>
       <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
     </article>`).join('')}</div>`+controls;
-  paintSky(main.querySelector('canvas'));
+  paintCampaignMap(main.querySelector('.map-sky'),regions);
+  for(const region of regions) paintConstellation(main.querySelector(`[data-chart="${region.id}"]`),region.id,region.color);
 }
 
 export function renderHome(main) {
