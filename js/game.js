@@ -36,7 +36,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   let wave=0,sequence=0,waveTime=0,target=null;
   let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
 
-  let defeatedBoss, ending, motion;
+  let defeatedBoss, ending, motion, suppliedWave=-1;
 
   function message(value) { toast=value;toastUntil=time+3.1; }
   function togglePause(force) {
@@ -67,7 +67,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     input.keys.add(key);
     if(key==='q'&&!event.repeat) {
       if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
-      if(target) {target=null;message('Manual slewing restored.');return;}
+      if(target) {target=null;message('Manual alignment restored.');return;}
       const nearest=units.filter(unit=>unit.hp>0).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
       if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
       else message('GoTo · No targets in frame.');
@@ -100,7 +100,14 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     const roster=region.waves[wave];
     const bossWave=roster[0]==='boss';
     if(bossWave) {
-      if(sequence===0) {spawn('boss');sequence++;}
+      if(sequence===0) {
+        spawn('boss');
+        sequence++;
+        if(region.batteryCarrier) {
+          dropBattery(width/2,height/2,Infinity);
+          message('Battery cache · Center of the field');
+        }
+      }
       if(!units.length) finish(true);
       return;
     }
@@ -156,13 +163,13 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
     const angle=turn(player.angle,desired,dt*mount.slew);
-    const slewing=Math.abs(angle-player.angle)>1e-6;
+    const aligning=Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
-    if(slewing) motion='Slewing';
+    if(moving&&forward) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
-    else motion=moving?'Cropping':'';
-    player.battery-=dt*(.03+(moving||slewing?mount.energy:0)+(target?.hp>0?.36:0)+drain);
+    else if(!moving) motion=aligning?'Aligning':'';
+    player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain);
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
     player.cooldown-=dt;
@@ -222,12 +229,23 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       }
     }
   }
+  function dropBattery(x,y,life) {
+    drops.push({x:clamp(x,18,width-18),y:clamp(y,18,height-18),battery:true,life});
+  }
   function eliminate(enemy) {
     if(enemy.elite||enemy.kind==='boss') defeatedBoss=enemy;
     stats.kills++;stats.xp+=enemy.def.xp*(enemy.elite?3:1);
     callbacks.reward(0,enemy.def.xp*(enemy.elite?3:1));
     drops.push({x:enemy.x,y:enemy.y,value:enemy.def.photons*(enemy.elite?3:1),life:20});
-    if(stats.kills%9===0||enemy.elite) drops.push({x:enemy.x+18,y:enemy.y,battery:true,life:22});
+    if(region.batteryCarrier) {
+      if(enemy.kind===region.batteryCarrier&&suppliedWave!==wave) {
+        dropBattery(enemy.x+18,enemy.y,Infinity);
+        suppliedWave=wave;
+        message('Battery dropped · Amber cell');
+      }
+    } else if(stats.kills%9===0||enemy.elite) {
+      dropBattery(enemy.x+18,enemy.y,22);
+    }
     burst(enemy.x,enemy.y,enemy.def.color,enemy.elite||enemy.kind==='boss'?50:23);
     audio.play('kill');
   }

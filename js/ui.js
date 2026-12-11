@@ -3,7 +3,7 @@ import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvail
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintSky} from './art.js';
 
-export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Crop in / out</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Slew</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
+export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
 const status = (region,state) => state.conquered.includes(region.id)?'Conquered':unlocked(region,state)?'Available':'Locked';
@@ -160,7 +160,7 @@ function flightWheel(loadout) {
 export function renderCombat(main,region,state) {
   const weapon=byId[currentRig(state).loadout.weapons];
   const wheel=byId[currentRig(state).loadout.wheels];
-  main.innerHTML=heading(region.name.toUpperCase(),region.mission,'Slewing and moving draw battery charge. Clear every wave.')+
+  main.innerHTML=heading(region.name.toUpperCase(),region.mission,'Slewing, dithering, and aligning draw battery charge. Clear every wave.')+
     `<div class="combat-hud">
       <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
       <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
