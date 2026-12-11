@@ -18,7 +18,7 @@ const bossDescriptions={
 };
 const pickups=[
   {name:'Photons',battery:false,description:'Mint-green sparks dropped by defeated enemies. Fly close to pull them in, then spend them on gear.'},
-  {name:'Battery charge',battery:true,description:'Amber cells that occasionally drop from enemies. Each restores up to 35 charge. In Taurus, the first Oxygen Guardian in each wave drops one, and another appears at midfield when the Crab arrives.'}
+  {name:'Battery charge',battery:true,description:'Amber cells that occasionally drop from enemies. Each restores up to 35 charge. In Taurus, the first Oxygen Guardian in each wave drops one.'}
 ];
 
 export function openGuide(container,region) {

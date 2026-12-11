@@ -65,3 +65,14 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 #current-rig-name{overflow-wrap:anywhere}
 @media(max-width:360px){.top{padding-inline:7px}.brand{font-size:11px;letter-spacing:.075em}.brand small{letter-spacing:.16em}.top-stats{font-size:9px}.top-stats>span,.top-stats .icon{padding:5px}}
 .rig-required{margin:0 0 11px;color:var(--cyan);font-size:13px}
+
+#player-label,.player-card h2,.player-confirm h2{overflow-wrap:anywhere}
+.player-card h2{font-size:18px}
+.player-card p{min-height:0}
+.player-card .actions{margin-top:0}
+.player-card .actions button,.player-form button{font-size:12px}
+.player-confirm{width:min(420px,calc(100vw - 24px));padding:20px;border:1px solid #354366;border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 20px 70px #000b}
+.player-confirm::backdrop{background:#050811c9}
+.player-confirm p{margin-top:8px;font-size:13px}
+.danger{border:1px solid #864350;border-radius:6px;padding:9px 14px;font-weight:750;background:#522837;color:#ffdae3}
+@media(max-width:420px){.sidebar nav button{padding-inline:4px}.sidebar nav b{width:13px;font-size:13px}}

@@ -1,30 +1,66 @@
 import {byId} from './equipment.js';
 
-const key = 'photon-hunter-v1';
+const legacyKey = 'photon-hunter-v1';
+const playersKey = 'photon-hunter-players-v1';
+let roster;
 const defaultLoadout = () => ({
   weapons:'lens50', mounts:'tracker', fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
-const initial = () => ({xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
+const initial = () => ({inventoryVersion:1, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
   rigs:[{name:'Rig 1',loadout:defaultLoadout()}], activeRig:0});
+function migrateProgress(saved) {
+  const fresh=initial();
+  if(!saved) return fresh;
+  const {loadout:oldLoadout,rigs:oldRigs,activeRig,...progress}=saved;
+  const {filters:legacyFilters,...oldGear}=oldLoadout??{};
+  const migrated={...defaultLoadout(),...oldGear,fixedFilter:oldGear.fixedFilter??legacyFilters?.[0]??'clear'};
+  const rigs=oldRigs?.length?oldRigs:[{name:'Rig 1',loadout:migrated}];
+  const selected=Number.isInteger(activeRig)&&rigs[activeRig]?activeRig:0;
+  const state={...fresh,...progress,rigs,activeRig:selected};
+  if(!saved.inventoryVersion) reserveLegacyGear(state);
+  state.inventoryVersion=1;
+  return state;
+}
 export function load() {
-  const fresh = initial();
+  if(roster) return activePlayer().progress;
+  let progress=initial();
   try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    if(!saved) return {...fresh,inventoryVersion:1};
-    const {loadout:oldLoadout,rigs:oldRigs,activeRig,...progress}=saved;
-    const {filters:legacyFilters,...oldGear}=oldLoadout??{};
-    const migrated={...defaultLoadout(),...oldGear,fixedFilter:oldGear.fixedFilter??legacyFilters?.[0]??'clear'};
-    const rigs=oldRigs?.length?oldRigs:[{name:'Rig 1',loadout:migrated}];
-    const selected=Number.isInteger(activeRig)&&rigs[activeRig]?activeRig:0;
-    const state={...fresh,...progress,rigs,activeRig:selected};
-    if(!state.inventoryVersion) {
-      reserveLegacyGear(state);
-      state.inventoryVersion=1;
-      save(state);
+    const saved=JSON.parse(localStorage.getItem(playersKey));
+    if(saved?.players?.length) {
+      roster=saved;
+      if(!activePlayer()) roster.activeId=roster.players[0].id;
+      return activePlayer().progress;
     }
-    return state;
-  } catch { return {...fresh,inventoryVersion:1}; }
+  } catch { /* Continue with the previous single-player save if available. */ }
+  try { progress=migrateProgress(JSON.parse(localStorage.getItem(legacyKey))); }
+  catch { /* A missing or unreadable save starts at level 1. */ }
+  roster={activeId:1,nextId:2,players:[{id:1,name:'Player 1',progress}]};
+  save();
+  return progress;
+}
+export function activePlayer() {
+  return roster.players.find(player=>player.id===roster.activeId);
+}
+export function players() {
+  return roster.players;
+}
+export function addPlayer(name) {
+  const id=roster.nextId++;
+  roster.players.push({id,name,progress:initial()});
+  roster.activeId=id;
+}
+export function selectPlayer(id) {
+  if(roster.players.some(player=>player.id===id)) roster.activeId=id;
+}
+export function restartPlayer(id) {
+  const player=roster.players.find(entry=>entry.id===id);
+  if(player) player.progress={...initial(),mute:player.progress.mute};
+}
+export function removePlayer(id) {
+  roster.players=roster.players.filter(player=>player.id!==id);
+  if(!roster.players.length) addPlayer('Player 1');
+  else if(roster.activeId===id) roster.activeId=roster.players[0].id;
 }
 function reserveLegacyGear(state) {
   const remaining=new Map();
@@ -61,8 +97,8 @@ export const rigUnlockLevels = [1,3,5,7];
 export function rigCapacity(level) {
   return rigUnlockLevels.filter(required=>level>=required).length;
 }
-export function save(state) {
-  try { localStorage.setItem(key,JSON.stringify(state)); return true; }
+export function save() {
+  try { localStorage.setItem(playersKey,JSON.stringify(roster)); return true; }
   catch { return false; }
 }
 const thresholds = [0,80,200,370,580,830,1130,1490];

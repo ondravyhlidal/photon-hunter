@@ -3,20 +3,24 @@ import {regions,unlocked} from './campaign.js';
 import {byId,canFly} from './equipment.js';
 import {createGame} from './game.js';
 import {openGuide} from './guide.js';
-import {currentRig,emptyLoadout,experience,load,rankName,rigCapacity,save} from './storage.js';
+import {renderPlayers} from './players.js';
+import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js';
 import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
 
-const state=load();
+let state=load();
 const main=document.querySelector('#main');
 const levelLabel=document.querySelector('#level'), wallet=document.querySelector('#wallet'), mute=document.querySelector('#mute');
 const rigNameLabel=document.querySelector('#current-rig-name');
 const rigMount=document.querySelector('#rig-mount'), rigOptics=document.querySelector('#rig-optics');
 const audio=createAudio(()=>state.mute);
 let screen='campaign', category='weapons', notice='', game, mission;
-let selected=regions.find(region=>unlocked(region,state)&&!state.conquered.includes(region.id))?.id??regions[0].id;
+const nextSector=()=>regions.find(region=>unlocked(region,state)&&!state.conquered.includes(region.id))?.id??regions[0].id;
+let selected=nextSector();
+const playerLabel=document.querySelector('#player-label');
 
 function header() {
   const xp=experience(state.xp);
+  playerLabel.textContent=activePlayer().name;
   rigNameLabel.textContent=currentRig(state).name;
   rigMount.textContent=byId[currentRig(state).loadout.mounts]?.name??'No mount';
   rigOptics.textContent=byId[currentRig(state).loadout.weapons]?.name??'No optic';
@@ -35,10 +39,26 @@ function navigate(destination) {
     if(button.dataset.screen===screen) button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
+  if(screen==='players') renderPlayers(main,players(),activePlayer().id,updatePlayers,notice);
   if(screen==='home') renderHome(main);
   if(screen==='campaign') renderCampaign(main,state,selected);
   if(screen==='shop'||screen==='loadout') renderGear(main,screen,state,category,notice);
   header();
+}
+function updatePlayers(action,value) {
+  if(action==='add') addPlayer(value);
+  else if(action==='select') selectPlayer(value);
+  else if(action==='restart') restartPlayer(value);
+  else if(action==='remove') removePlayer(value);
+  state=activePlayer().progress;
+  selected=nextSector();
+  category='weapons';
+  mission=null;
+  const persisted=save();
+  const messages={add:'Player created.',select:'Player switched.',restart:'Progress restarted.',remove:'Player removed.'};
+  notice=persisted?messages[action]:`${messages[action]} This browser blocked saving.`;
+  navigate('players');
+  main.querySelector('#players-title').focus({preventScroll:true});
 }
 function launch(region) {
   if(!region||!unlocked(region,state)||!canFly(currentRig(state).loadout)) return;
@@ -47,13 +67,13 @@ function launch(region) {
   const view=renderCombat(main,region,state);
   game=createGame(view.canvas,region,currentRig(state).loadout,audio,{
     hud:view.hud,pause:view.pause,
-    reward(photons,xp) { state.photons+=photons;state.xp+=xp;save(state);header(); },
+    reward(photons,xp) { state.photons+=photons;state.xp+=xp;save();header(); },
     end(success,stats,animate) {
       if(success&&!state.conquered.includes(region.id)) {
         state.conquered.push(region.id);
         selected=regions[regions.indexOf(region)+1]?.id??region.id;
       }
-      save(state);view.results(success,stats,animate);
+      save();view.results(success,stats,animate);
     }
   });
 }
@@ -63,7 +83,7 @@ main.addEventListener('change',event=>{
   const position=event.target.dataset.filterPosition;
   if(id==='rig-name') {
     currentRig(state).name=value.trim()||`Rig ${state.activeRig+1}`;
-    save(state);
+    save();
     event.target.value=currentRig(state).name;
     rigNameLabel.textContent=currentRig(state).name;
     main.querySelector('#active-rig').selectedOptions[0].text=currentRig(state).name;
@@ -73,7 +93,7 @@ main.addEventListener('change',event=>{
     const index=Number(value);
     if(!state.rigs[index]||index>=rigCapacity(experience(state.xp).level)) return;
     state.activeRig=index;
-    save(state);
+    save();
     notice='';
     navigate(screen);
     main.querySelector('#active-rig').focus({preventScroll:true});
@@ -81,7 +101,7 @@ main.addEventListener('change',event=>{
   }
   if(position===undefined) return;
   notice=changeFilter(state,position,event.target.value);
-  save(state);
+  save();
   navigate(screen);
   main.querySelector(`[data-filter-position="${position}"]`).focus({preventScroll:true});
 });
@@ -89,7 +109,7 @@ document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button) return;
   const {screen:destination,category:tab,item,region,launch:missionId,guide,action}=button.dataset;
-  if(button===mute) {state.mute=!state.mute;save(state);header();audio.wake();return;}
+  if(button===mute) {state.mute=!state.mute;save();header();audio.wake();return;}
   if(destination) {notice='';navigate(destination);return;}
   if(region) {
     selected=region;navigate('campaign');
@@ -102,7 +122,7 @@ document.addEventListener('click',event=>{
     main.querySelector(`[data-category="${tab}"]`).focus({preventScroll:true});
   }
   if(item) {
-    notice=changeGear(state,screen,category,item);save(state);navigate(screen);
+    notice=changeGear(state,screen,category,item);save();navigate(screen);
     const control=main.querySelector(`[data-item="${item}"]`);
     (control.disabled?main.querySelector('[data-category].active'):control).focus({preventScroll:true});
   }
@@ -110,7 +130,7 @@ document.addEventListener('click',event=>{
     const loadout=emptyLoadout();
     state.rigs.push({name:`Rig ${state.rigs.length+1}`,loadout});
     state.activeRig=state.rigs.length-1;
-    save(state);
+    save();
     notice='New rig created. Fit available equipment.';
     navigate(screen);
     main.querySelector('#rig-name').focus({preventScroll:true});
