@@ -67,7 +67,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     input.keys.add(key);
     if(key==='q'&&!event.repeat) {
       if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
-      if(target) {target=null;message('Manual alignment restored.');return;}
+      if(target) {target=null;message('Manual slewing restored.');return;}
       const nearest=units.filter(unit=>unit.hp>0).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
       if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
       else message('GoTo · No targets in frame.');
@@ -155,11 +155,14 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
       const travel=distance(player,target)/(540+weapon.focal*.18);
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
-    player.angle=turn(player.angle,desired,dt*mount.slew);
+    const angle=turn(player.angle,desired,dt*mount.slew);
+    const slewing=Math.abs(angle-player.angle)>1e-6;
+    player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
-    if(!moving) motion='';
-    else if(forward||dither) motion=forward?'Slewing':'Dithering';
-    player.battery-=dt*(.03+(moving?mount.energy:0)+(target?.hp>0?.36:0)+drain);
+    if(slewing) motion='Slewing';
+    else if(moving&&dither) motion='Dithering';
+    else motion=moving?'Cropping':'';
+    player.battery-=dt*(.03+(moving||slewing?mount.energy:0)+(target?.hp>0?.36:0)+drain);
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
     player.cooldown-=dt;

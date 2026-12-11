@@ -1,14 +1,15 @@
 import {regions,unlocked} from './campaign.js';
-import {catalog,labels,byId,filters,payload,fits,wheelFilters} from './equipment.js';
+import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintSky} from './art.js';
 
-export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
+export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Crop in / out</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Slew</span><span><kbd>LMB</kbd> Shoot</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
 const status = (region,state) => state.conquered.includes(region.id)?'Conquered':unlocked(region,state)?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
+  const ready=canFly(currentRig(state).loadout);
   main.innerHTML=heading('OBSERVATION PLANNER','Sky Campaign','Clear the night sky, one constellation at a time.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
     `<section class="map" aria-label="Campaign star map">
       <canvas width="1200" height="460" aria-hidden="true"></canvas>
@@ -20,7 +21,7 @@ export function renderCampaign(main,state,selected) {
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
       <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status">${status(region,state)}</span></div>
       <p>${selected===region.id?region.mission+' · ':''}${region.description}</p>
-      <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button><button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button></div>
+      <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
     </article>`).join('')}</div>`+controls;
   paintSky(main.querySelector('canvas'));
 }
@@ -32,9 +33,11 @@ export function renderHome(main) {
 
 function rigFilters(state) {
   const {loadout}=currentRig(state);
-  const owned=filters.filter(filter=>state.owned.includes(filter.id));
-  const options=(chosen,unavailable=[])=>owned.map(filter=>
-    `<option value="${filter.id}" ${chosen===filter.id?'selected':''} ${unavailable.includes(filter.id)?'disabled':''}>${filter.name}</option>`).join('');
+  const owned=filters.filter(filter=>filter.id==='clear'||copiesOwned(state,filter.id));
+  const options=(chosen,unavailable=[])=>owned.map(filter=>{
+    const reserved=filter.id!=='clear'&&copiesAvailable(state,filter.id,state.activeRig)<=0;
+    return `<option value="${filter.id}" ${chosen===filter.id?'selected':''} ${reserved||unavailable.includes(filter.id)?'disabled':''}>${filter.name}${reserved?' (on another rig)':''}</option>`;
+  }).join('');
   if(!loadout.wheels) return `<section class="surface filter-setup"><label>Fixed filter <select aria-label="Fixed filter" data-filter-position="fixed">${options(loadout.fixedFilter)}</select></label><p>This filter stays in place for the whole mission. Install a wheel to switch filters in flight.</p></section>`;
   const positions=wheelFilters(loadout);
   return `<section class="surface filter-setup"><h2>${byId[loadout.wheels].name}</h2><p>Assign owned filters to numbered positions. Flight starts at the first assigned position.</p>
@@ -60,6 +63,8 @@ export function changeFilter(state,position,value) {
     next.wheelSlots=positions.map((filter,slot)=>slot===index?id:filter?.id??null);
     if(!next.wheelSlots.some(Boolean)) return 'Keep at least one position assigned.';
   }
+  const conflict=inventoryConflict(state,next);
+  if(conflict) return `All copies of ${byId[conflict].name} are reserved on other rigs.`;
   if(!fits(next)) return 'This configuration exceeds your mount payload.';
   currentRig(state).loadout=next;
   return id?`${byId[id].name} assigned.`:'Position cleared.';
@@ -71,30 +76,32 @@ function rigPicker(state,level) {
   return `<section class="surface rig-picker" aria-label="Saved rigs">
     <div><label for="active-rig">Active rig</label><select id="active-rig"></select></div>
     <div><label for="rig-name">Rig name</label><input id="rig-name" maxlength="28"></div>
-    <div><button class="secondary" data-action="copy-rig" ${state.rigs.length>=capacity?'disabled':''}>Duplicate rig</button></div>
+    <div><button class="secondary" data-action="new-rig" ${state.rigs.length>=capacity?'disabled':''}>New rig</button></div>
     <p>${state.rigs.length} / ${capacity} rig slots in use${next?' · Next slot at level '+next:''}</p>
   </section>`;
 }
 
 export function renderGear(main,screen,state,category,notice) {
   const shopping=screen==='shop';
-  const {level}=experience(state.xp), mount=byId[currentRig(state).loadout.mounts];
-  const equippedIds=[currentRig(state).loadout.weapons,currentRig(state).loadout.mounts,currentRig(state).loadout.wheels,...currentRig(state).loadout.accessories];
+  const {loadout}=currentRig(state);
+  const {level}=experience(state.xp), mount=byId[loadout.mounts];
+  const equippedIds=[loadout.weapons,loadout.mounts,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
     if(category==='weapons') return `${item.weight} kg · ${item.rate} shots/s · ${item.energy} charge/shot`;
     if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rig',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(currentRig(state).loadout).toFixed(2)} / ${mount.payload} kg · Accessories ${currentRig(state).loadout.accessories.length} / ${mount.slots}`,shopping?'PHOTON EXCHANGE':mount.name)+
-    `${shopping?'':rigPicker(state,level)}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+  main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rig',shopping?'Spend photons on optics, mounts, filters, wheels, and accessories.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
+    `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
     ${!shopping&&category==='filters'?rigFilters(state):`<div class="items">${tabItems.map(item=>{
-      const owned=state.owned.includes(item.id), equipped=equippedIds.includes(item.id);
-      const removable=category==='accessories'||category==='wheels';
+      const owned=copiesOwned(state,item.id), available=copiesAvailable(state,item.id);
+      const equipped=equippedIds.includes(item.id);
       const locked=level<item.level;
-      const button=shopping?(owned?'Owned':locked?'Level locked':state.photons<item.price?'Need more photons':'Buy'):(equipped?(removable?'Remove':'Equipped'):'Equip');
-      const disabled=shopping?(owned||locked||state.photons<item.price):(equipped&&!removable);
-      return `<article class="item"><div class="card-kicker">${shopping?`LVL ${item.level} · ${item.price?item.price+' PHOTONS':'STARTER'}`:equipped?'EQUIPPED':'IN INVENTORY'}</div><h3>${item.name}</h3><p>${item.description}</p><small>${stats(item)}</small><button class="${disabled?'secondary':'primary'}" data-item="${item.id}" ${disabled?'disabled':''}>${button}</button></article>`;
+      const button=shopping?(item.id==='clear'?'Open position':locked?'Level locked':state.photons<item.price?'Need more photons':owned?'Buy another':'Buy'):(equipped?'Remove':available?'Equip':'On another rig');
+      const disabled=shopping?(item.id==='clear'||locked||state.photons<item.price):(!equipped&&available<=0);
+      const detail=item.id==='clear'?'ALWAYS AVAILABLE':shopping?`LVL ${item.level} · ${item.price} PHOTONS`:equipped?'EQUIPPED':available?'AVAILABLE':'RESERVED';
+      return `<article class="item"><div class="card-kicker">${detail}</div><h3>${item.name}</h3><p>${item.description}</p><small>${stats(item)}${item.id==='clear'?'':` · ${owned} owned · ${available} free`}</small><button class="${disabled?'secondary':'primary'}" data-item="${item.id}" ${disabled?'disabled':''}>${button}</button></article>`;
     }).join('') || '<p>No owned items in this category.</p>'}</div>`}
     <p class="notice" role="status">${notice}</p>`;
   if(!shopping) {
@@ -104,27 +111,36 @@ export function renderGear(main,screen,state,category,notice) {
   }
 }
 
+function equippedIn(loadout,category,id) {
+  return category==='accessories'?loadout.accessories.includes(id):loadout[category]===id;
+}
+
 export function changeGear(state,screen,category,id) {
   const item=catalog[category].find(entry=>entry.id===id);
   if(!item) return '';
   if(screen==='shop') {
-    if(state.owned.includes(id)||state.photons<item.price||experience(state.xp).level<item.level) return '';
+    if(id==='clear'||state.photons<item.price||experience(state.xp).level<item.level) return '';
     state.photons-=item.price;state.owned.push(id);
     return `${item.name} purchased. Configure it in Rig.`;
   }
   if(!state.owned.includes(id)||category==='filters') return '';
   const next={...currentRig(state).loadout};
-  if(category==='weapons'||category==='mounts') next[category]=id;
+  const removed=equippedIn(next,category,id);
+  if(category==='weapons'||category==='mounts') next[category]=removed?null:id;
   else if(category==='wheels') {
     next.wheels=next.wheels===id?null:id;
     if(next.wheels) {
       if(next.wheelSlots.slice(item.positions).some(Boolean)) return 'Fit the larger wheel and clear the extra positions first.';
       next.wheelSlots=next.wheelSlots.slice(0,item.positions);
+    } else {
+      next.wheelSlots=['clear'];
+      if(copiesAvailable(state,next.fixedFilter,state.activeRig)<=0) next.fixedFilter='clear';
     }
   } else next[category]=next[category].includes(id)?next[category].filter(value=>value!==id):[...next[category],id];
+  const conflict=inventoryConflict(state,next);
+  if(conflict) return `All copies of ${byId[conflict].name} are reserved on other rigs.`;
   if(!fits(next)) return 'This configuration exceeds your mount payload or accessory slots.';
   currentRig(state).loadout=next;
-  const removed=category==='wheels'?!next.wheels:Array.isArray(next[category])&&!next[category].includes(id);
   return removed?`${item.name} removed.`:`${item.name} equipped.`;
 }
 
@@ -144,7 +160,7 @@ function flightWheel(loadout) {
 export function renderCombat(main,region,state) {
   const weapon=byId[currentRig(state).loadout.weapons];
   const wheel=byId[currentRig(state).loadout.wheels];
-  main.innerHTML=heading(region.name.toUpperCase(),region.mission,'Slewing and dithering draw battery charge. Clear every wave.')+
+  main.innerHTML=heading(region.name.toUpperCase(),region.mission,'Slewing and moving draw battery charge. Clear every wave.')+
     `<div class="combat-hud">
       <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress></div>
       <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>

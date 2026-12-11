@@ -64,3 +64,4 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
 @media(max-width:720px){.rank-name{display:block;margin:2px 0 0}.top-stats #wallet span{display:none}}
 #current-rig-name{overflow-wrap:anywhere}
 @media(max-width:360px){.top{padding-inline:7px}.brand{font-size:11px;letter-spacing:.075em}.brand small{letter-spacing:.16em}.top-stats{font-size:9px}.top-stats>span,.top-stats .icon{padding:5px}}
+.rig-required{margin:0 0 11px;color:var(--cyan);font-size:13px}

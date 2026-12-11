@@ -1,9 +1,9 @@
 import {createAudio} from './audio.js';
 import {regions,unlocked} from './campaign.js';
-import {byId} from './equipment.js';
+import {byId,canFly} from './equipment.js';
 import {createGame} from './game.js';
 import {openGuide} from './guide.js';
-import {currentRig,experience,load,rankName,rigCapacity,save} from './storage.js';
+import {currentRig,emptyLoadout,experience,load,rankName,rigCapacity,save} from './storage.js';
 import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
 
 const state=load();
@@ -18,8 +18,8 @@ let selected=regions.find(region=>unlocked(region,state)&&!state.conquered.inclu
 function header() {
   const xp=experience(state.xp);
   rigNameLabel.textContent=currentRig(state).name;
-  rigMount.textContent=byId[currentRig(state).loadout.mounts].name;
-  rigOptics.textContent=byId[currentRig(state).loadout.weapons].name;
+  rigMount.textContent=byId[currentRig(state).loadout.mounts]?.name??'No mount';
+  rigOptics.textContent=byId[currentRig(state).loadout.weapons]?.name??'No optic';
   levelLabel.innerHTML=`LVL <b>${String(xp.level).padStart(2,'0')}</b> <span class="rank-name">${rankName(xp.level)}</span>`;
   levelLabel.title=xp.next?`${xp.current} / ${xp.next} XP to level ${xp.level+1}`:'Maximum level';
   wallet.innerHTML=`<b>✦</b> ${state.photons.toLocaleString()} <span>PHOTONS</span>`;
@@ -41,7 +41,7 @@ function navigate(destination) {
   header();
 }
 function launch(region) {
-  if(!region||!unlocked(region,state)) return;
+  if(!region||!unlocked(region,state)||!canFly(currentRig(state).loadout)) return;
   mission=region;selected=region.id;
   navigate('combat');audio.wake();
   const view=renderCombat(main,region,state);
@@ -106,12 +106,12 @@ document.addEventListener('click',event=>{
     const control=main.querySelector(`[data-item="${item}"]`);
     (control.disabled?main.querySelector('[data-category].active'):control).focus({preventScroll:true});
   }
-  if(action==='copy-rig'&&screen==='loadout'&&state.rigs.length<rigCapacity(experience(state.xp).level)) {
-    const loadout=structuredClone(currentRig(state).loadout);
+  if(action==='new-rig'&&screen==='loadout'&&state.rigs.length<rigCapacity(experience(state.xp).level)) {
+    const loadout=emptyLoadout();
     state.rigs.push({name:`Rig ${state.rigs.length+1}`,loadout});
     state.activeRig=state.rigs.length-1;
     save(state);
-    notice='Rig duplicated.';
+    notice='New rig created. Fit available equipment.';
     navigate(screen);
     main.querySelector('#rig-name').focus({preventScroll:true});
   }

@@ -1,5 +1,5 @@
 export const weapons = [
-  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:0, description:'Three wide beams for hot-pixel cleanup.'},
+  {id:'lens50', name:'50 mm f/1.8 lens', focal:50, ratio:1.8, weight:.2, transmission:.91, rate:5.5, energy:.23, level:1, price:85, description:'Three wide beams for hot-pixel cleanup.'},
   {id:'lens135', name:'135 mm f/2.8 lens', focal:135, ratio:2.8, weight:.6, transmission:.92, rate:7, energy:.29, level:2, price:150, description:'Fast twin beams for satellite formations.'},
   {id:'lens200', name:'200 mm f/2.8 lens', focal:200, ratio:2.8, weight:1.3, transmission:.95, rate:6.5, energy:.35, level:3, price:350, description:'Tighter twin beams with extra reach.'},
   {id:'refractor', name:'400 mm f/5 refractor', focal:400, ratio:5, weight:2.5, transmission:.96, rate:5, energy:.44, level:4, price:650, description:'A focused bolt with strong armor penetration.'},
@@ -7,7 +7,7 @@ export const weapons = [
   {id:'sct', name:'1500 mm f/10 SCT', focal:1500, ratio:10, weight:6, transmission:.83, rate:2.3, energy:.98, level:8, price:2000, description:'A long-range armor breaker with a slow cadence.'}
 ];
 export const mounts = [
-  {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, tracking:.73, energy:.29, slots:1, level:1, price:0, description:'A light mount with responsive manual aiming.'},
+  {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light mount with responsive manual aiming.'},
   {id:'goto', name:'GoTo Mount', payload:5.5, speed:250, acceleration:1250, slew:15, tracking:.88, energy:.42, slots:2, auto:true, level:3, price:420, description:'Acquire a target with Q. Automatic slewing consumes charge.'},
   {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories, with GoTo support.'}
 ];
@@ -34,13 +34,33 @@ export function wheelFilters(loadout) {
   const capacity=byId[loadout.wheels]?.positions??0;
   return Array.from({length:capacity},(_,index)=>byId[loadout.wheelSlots[index]]??null);
 }
-export function payload(loadout) {
-  const optics=loadout.wheels
-    ? [loadout.wheels,...wheelFilters(loadout).filter(Boolean).map(filter=>filter.id)]
+function opticalTrain(loadout) {
+  return loadout.wheels
+    ? [loadout.wheels,...wheelFilters(loadout).map(filter=>filter?.id)]
     : [loadout.fixedFilter];
-  return [loadout.weapons, ...optics, ...loadout.accessories].reduce((sum,id) => sum + byId[id].weight,0);
+}
+export function mountedItems(loadout) {
+  return [loadout.mounts,loadout.weapons,...opticalTrain(loadout),...loadout.accessories].filter(id=>id&&id!=='clear');
+}
+export function copiesOwned(state,id) {
+  return state.owned.filter(item=>item===id).length;
+}
+export function copiesAvailable(state,id,ignoreRig=-1) {
+  const reserved=state.rigs.reduce((sum,rig,index)=>
+    sum+(index===ignoreRig?0:mountedItems(rig.loadout).filter(item=>item===id).length),0);
+  return copiesOwned(state,id)-reserved;
+}
+export function inventoryConflict(state,loadout) {
+  const mounted=mountedItems(loadout);
+  return mounted.find(id=>mounted.filter(item=>item===id).length>copiesAvailable(state,id,state.activeRig));
+}
+export function payload(loadout) {
+  return [loadout.weapons,...opticalTrain(loadout),...loadout.accessories].reduce((sum,id)=>sum+(byId[id]?.weight??0),0);
 }
 export function fits(loadout) {
-  const mount = byId[loadout.mounts];
-  return payload(loadout) <= mount.payload + 1e-8 && loadout.accessories.length <= mount.slots;
+  const mount=byId[loadout.mounts];
+  return !mount||(payload(loadout)<=mount.payload+1e-8&&loadout.accessories.length<=mount.slots);
+}
+export function canFly(loadout) {
+  return Boolean(loadout.mounts&&loadout.weapons&&fits(loadout));
 }
