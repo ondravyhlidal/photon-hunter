@@ -123,7 +123,7 @@ export function renderGear(main,screen,state,category,notice) {
     if(category==='power') return `${item.capacity} charge · 0 kg payload`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
-  main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Optical Armory':'Engineering Deck',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
+  main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Equipment Shop':'Engineering Deck',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)+rigOverview(loadout)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}${shopping?'':'<h2 class="manifest-title">Equipment Manifest</h2>'}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
     ${category==='mounts'?'<p class="gear-note">Travel speeds are for unloaded mounts. Heavier equipment slows travel. Turn times show how quickly the mount can align with the cursor.</p>':''}
     ${category==='power'?`<p class="gear-note">${shopping?'Standard supply':powerFor(loadout).name} · ${shopping?defaultPower.capacity:powerFor(loadout).capacity} charge. Power supplies stay on the ground and use no payload weight or accessory slot.</p>`:''}
@@ -342,7 +342,7 @@ function resultMarkup(region,success,stats,state,defeatLine) {
       ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.name} →</button>`:''}
       <button class="${success?'secondary':'primary'}" data-launch="${region.id}">${success?'Replay mission':'Retry mission'}</button>
       <button class="secondary" data-screen="campaign">Sky Atlas</button>
-      <button class="secondary" data-screen="shop">Optical Armory</button>
+      <button class="secondary" data-screen="shop">Equipment Shop</button>
     </div>
   </div>`;
 }
