@@ -1,5 +1,5 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
-import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor} from './equipment.js';
+import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
 import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
 import {paintCampaignMap,paintConstellation,paintOpticIllustration,paintSky} from './art.js';
 import {constellations} from './constellations.js';
@@ -95,13 +95,13 @@ export function renderGear(main,screen,state,category,notice) {
   const shopping=screen==='shop';
   const {loadout}=currentRig(state);
   const {level}=experience(state.xp), mount=byId[loadout.mounts];
-  const equippedIds=[loadout.weapons,loadout.mounts,loadout.cameras,loadout.processing,loadout.power,loadout.wheels,...loadout.accessories];
+  const equippedIds=[loadout.weapons,loadout.mounts,loadout.cameras,...processingItems(loadout),loadout.power,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
     if(category==='weapons') return `${item.weight} kg · ${item.rate} exposure gain/s · ${item.energy} base charge`;
     if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Travel ${item.speed} u/s · 180° turn ${(Math.PI/item.slew).toFixed(2)} s · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;
     if(category==='cameras') return `${item.weight} kg · ${cameraStats(item)}`;
-    if(category==='processing') return 'Processing slot · No payload weight';
+    if(category==='processing') return 'Calibration · No payload weight';
     if(category==='power') return `${item.capacity} charge · 0 kg payload`;
     return `${item.weight} kg${category==='wheels'?' · '+item.positions+' positions':''}`;
   };
@@ -134,7 +134,9 @@ export function renderGear(main,screen,state,category,notice) {
 }
 
 function equippedIn(loadout,category,id) {
-  return category==='accessories'?loadout.accessories.includes(id):loadout[category]===id;
+  if(category==='accessories') return loadout.accessories.includes(id);
+  if(category==='processing') return processingItems(loadout).includes(id);
+  return loadout[category]===id;
 }
 
 export function changeGear(state,screen,category,id) {
@@ -157,8 +159,9 @@ export function changeGear(state,screen,category,id) {
       next.wheelSlots=['clear'];
       if(copiesAvailable(state,next.fixedFilter,state.activeRig)<=0) next.fixedFilter='clear';
     }
-  } else if(category==='accessories') {
-    next.accessories=removed?next.accessories.filter(value=>value!==id):[...next.accessories,id];
+  } else if(category==='accessories'||category==='processing') {
+    const installed=category==='processing'?processingItems(next):next.accessories;
+    next[category]=removed?installed.filter(value=>value!==id):[...installed,id];
   } else next[category]=removed?null:id;
   const conflict=inventoryConflict(state,next);
   if(conflict) return `All copies of ${byId[conflict].name} are reserved on other rigs.`;
@@ -190,13 +193,14 @@ export function renderCombat(main,region,state) {
   const wheel=byId[loadout.wheels];
   const camera=cameraFor(loadout);
   const power=powerFor(loadout);
-  const shieldCapacity=loadout.accessories.includes('cooler')?byId.cooler.shield:0;
+  const shields=shieldsFor(loadout);
   main.innerHTML=`<section class="flight-layout" aria-labelledby="mission-title">
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="combat-hud">
         <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress>
-          ${shieldCapacity?`<small id="thermal-label" class="thermal-label">COOLING SHIELD · ${shieldCapacity} / ${shieldCapacity}</small><progress id="thermal-meter" aria-label="Cooling shield" max="${shieldCapacity}" value="${shieldCapacity}"></progress>`:''}
+          ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
+            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
         </div>
         <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
         <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
@@ -216,7 +220,7 @@ export function renderCombat(main,region,state) {
       </div>
     </div>
     <footer class="flight-footer">
-      <div id="combat-toast" class="toast"></div>
+      <div id="combat-toast" class="toast" role="status"></div>
       <div class="combat-toolbar">${controls}<div class="actions">
         <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'♪×':'♪'}</button>
         <button class="secondary" data-action="pause">Pause</button>
@@ -224,7 +228,10 @@ export function renderCombat(main,region,state) {
     </footer>
   </section>`;
   const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
-  const shieldMeter=main.querySelector('#thermal-meter'),shieldLabel=main.querySelector('#thermal-label');
+  const shieldMeters=shields.map(shield=>({
+    label:main.querySelector(`#${shield.meter}-label`),
+    progress:main.querySelector(`#${shield.meter}-meter`)
+  }));
   const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
@@ -235,10 +242,11 @@ export function renderCombat(main,region,state) {
     refs['battery-bar'].max=frame.maximum;refs['battery-bar'].value=frame.battery;
     text(refs['battery-label'],frame.motion?'BATTERY · '+frame.motion.toUpperCase():'BATTERY');
     text(refs.charge,`${Math.ceil(frame.battery)} / ${frame.maximum}`);
-    if(shieldMeter) {
-      shieldMeter.value=frame.shield;
-      text(shieldLabel,`COOLING SHIELD · ${Math.ceil(frame.shield)} / ${shieldCapacity}`);
-    }
+    frame.shields.forEach((shield,index)=>{
+      const {label,progress}=shieldMeters[index];
+      progress.value=shield.charge;
+      text(label,`${shield.shieldName.toUpperCase()} · ${Math.ceil(shield.charge)} / ${shield.shield}`);
+    });
     text(refs['mission-wallet'],`✦ ${state.photons} · LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
     refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';

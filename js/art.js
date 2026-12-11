@@ -191,12 +191,13 @@ const mountHulls={
   'direct-drive':[[-22,-16],[-13,-16],[-6,-11],[8,-11],[17,0],[8,11],[-6,11],[-13,16],[-22,16],[-15,0]]
 };
 
-export function drawShip(ctx,player,mount,weapon) {
+export function drawShip(ctx,player,mount,weapon,shields=[]) {
   ctx.save();ctx.translate(player.x,player.y);
-  if(player.shield>0||player.shieldFlash>0) {
-    const flash=player.shieldFlash/.32;
+  const shieldColor=player.shieldFlash>0?player.shieldColor:shields.find(shield=>shield.charge>0)?.shieldColor;
+  if(shieldColor) {
+    const flash=(player.shieldFlash??0)/.32;
     ctx.save();
-    ctx.strokeStyle='#8fe4ff';ctx.shadowColor='#69d7ff';ctx.shadowBlur=6+flash*9;
+    ctx.strokeStyle=shieldColor;ctx.shadowColor=shieldColor;ctx.shadowBlur=6+flash*9;
     ctx.globalAlpha=.22+flash*.72;ctx.lineWidth=1+flash*2;
     ctx.beginPath();ctx.arc(0,0,23+flash*3,0,Math.PI*2);ctx.stroke();
     ctx.restore();
@@ -256,6 +257,11 @@ export function drawEnemy(ctx,e,time) {
     ctx.fillStyle='#160f2b';ctx.fillRect(-6,-6,12,12);
     ctx.strokeRect(-6,-6,12,12);
     ctx.fillStyle='#54478b';ctx.fillRect(-1.5,-1.5,3,3);
+  } else if(kind==='dust-mote') {
+    ctx.rotate(time*1.1+e.phase);
+    ctx.beginPath();ctx.arc(0,0,6.6,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle=def.color;ctx.fillRect(-1,-1,2,2);
+    ctx.fillRect(-9,2,2,2);ctx.fillRect(6,-6,2,2);
   } else if(kind==='satellite') {
     ctx.rotate(e.angle);
     ctx.strokeRect(-7,-5,14,10);ctx.fillRect(-4,-4,8,8);

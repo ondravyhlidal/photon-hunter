@@ -1,11 +1,11 @@
-import {byId} from './equipment.js';
+import {byId,processingItems} from './equipment.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
 
 const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
 let roster;
 const defaultLoadout = () => ({
-  weapons:'lens50', mounts:'tracker', cameras:null, processing:null, power:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
+  weapons:'lens50', mounts:'tracker', cameras:null, processing:[], power:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
 const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
@@ -92,7 +92,7 @@ function reserveLegacyGear(state) {
     gear.mounts=reserve(gear.mounts);
     gear.weapons=reserve(gear.weapons);
     gear.cameras=reserve(gear.cameras);
-    gear.processing=reserve(gear.processing);
+    gear.processing=processingItems(gear).map(reserve).filter(Boolean);
     gear.power=reserve(gear.power);
     gear.accessories=gear.accessories.map(reserve).filter(Boolean);
     gear.wheels=reserve(gear.wheels);

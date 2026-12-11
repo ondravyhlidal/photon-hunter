@@ -61,7 +61,7 @@ Sky Campaign has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (ha
 
 ### Exposure and tracking
 
-Press the left mouse button to open an exposure, hold for up to 2.5 seconds, then release to shoot. A quick tap gives a low-power snapshot. Longer exposures accumulate more shot power and cost more battery charge when released. Each projectile varies slightly in direction. Mount precision reduces that variation, and tracking quality limits how far a long exposure drifts. Drift spreads the shot wider and weakens the damage of each hit. Autoguiding starts on if fitted, and G toggles it in flight.
+Press the left mouse button to open an exposure, hold for up to 2.5 seconds, then release to shoot. A quick tap gives a low-power snapshot. Longer exposures accumulate more shot power and cost more battery charge when released. More powerful shots are larger. Each projectile varies slightly in direction. Mount precision reduces that variation, and tracking quality limits how far a long exposure drifts. Drift spreads the shot wider and weakens the damage of each hit. Autoguiding starts on if fitted, and G toggles it in flight.
 
 Each optic names a real instrument with a stylized illustration. Mounts and optics change the ship silhouette in flight. Starlink Satellites leave short glowing trails behind their turns.
 
@@ -69,7 +69,7 @@ Each optic names a real instrument with a stylized illustration. Mounts and opti
 
 Every rig includes a 70% QE, 3.76 µm camera. Optional cameras have different quantum efficiency (QE) and pixel sizes. Higher QE raises shot damage. Smaller pixels tighten the spread, and larger pixels widen it while building exposure signal faster.
 
-Hot and Dark Pixels damage rigs on contact. Active Cooling fits an accessory slot and uses battery charge to power a 30-point shield against Dark Pixels. The shield recovers 6 points per second starting 2.5 seconds after the last Dark Pixel hit. Dark Calibration fits the processing slot and reduces damage from both pixel types by 40% before the shield absorbs it.
+Hot and Dark Pixels damage rigs on contact. Active Cooling fits an accessory slot and uses battery charge to power a 30-point shield against Dark Pixels. The shield recovers 6 points per second starting 2.5 seconds after the last Dark Pixel hit. Dark Calibration fits under Processing and reduces damage from both pixel types by 40% before the shield absorbs it.
 
 ### Ground power supplies
 
@@ -78,3 +78,9 @@ Choose a battery under Rigs → Power supplies. The standard supply holds 175 ch
 ### Faster mounts
 
 The level 4 Harmonic Drive Mount and level 7 Direct-drive Equatorial Mount turn, accelerate, and travel faster than the earlier GoTo mounts. Both use more charge when moving or aligning. Mount cards show unloaded travel speed and the time required for a 180° turn.
+
+Dust Motes appear in Ursa Major. Flat Calibration provides a 24-point shield against them, recharging 2.5 seconds after the last mote hit. You can apply Flat and Dark Calibration on the same rig.
+
+### Field interruptions
+
+Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. Each interruption is shown in the flight messages below the field.

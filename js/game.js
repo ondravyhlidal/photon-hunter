@@ -1,4 +1,4 @@
-import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, spectralMultiplier, wheelFilters} from './equipment.js';
+import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
 import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
@@ -11,6 +11,12 @@ const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-
 const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','g','1','2','3','4','5','escape','p']);
 const groupCount=4;
 const randomInterval=(min,max)=>min+Math.random()*(max-min);
+const flipTime=.85;
+const faultTypes=[
+  {kind:'flip',duration:1.15,blocksMount:true,blocksExposure:true,notice:'Meridian flip · Rotating 180°',cleared:'Meridian flip complete'},
+  {kind:'mount-usb',duration:2.2,blocksMount:true,notice:'Mount USB disconnected · Steering offline',cleared:'Mount USB reconnected'},
+  {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Shooting offline',cleared:'Camera USB reconnected'}
+];
 
 export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const difficulty=bortleLevel(bortle)-defaultBortle;
@@ -24,11 +30,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const camera=cameraFor(loadout);
   const sampling=Math.sqrt(camera.pixelSize/integratedCamera.pixelSize);
   const quantumGain=camera.qe/integratedCamera.qe;
-  const cooler=accessories.has('cooler')?byId.cooler:null;
-  const shieldCapacity=cooler?.shield??0;
-  const calibration=byId[loadout.processing]?.reduction??0;
+  const shieldStates=shieldsFor(loadout).map(item=>({...item,charge:item.shield,readyAt:0}));
+  const shieldsBySource=Object.fromEntries(shieldStates.map(shield=>[shield.shieldAgainst,shield]));
+  const calibration=processingItems(loadout).includes('dark-calibration')?byId['dark-calibration'].reduction:0;
   const maximum=powerFor(loadout).capacity;
-  const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,shield:shieldCapacity,shieldReadyAt:0,shieldFlash:0,invulnerable:0,cooldown:0,cloud:0};
+  const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,shieldFlash:0,shieldColor:null,invulnerable:0,cooldown:0,cloud:0};
   const input={keys:new Set(), pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];
   const listeners=new AbortController();
@@ -50,6 +56,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
 
   let defeatedBoss, ending, motion, suppliedWave=-1;
+  let fault=null,nextFaultAt=randomInterval(20,32);
 
   function message(value) { toast=value;toastUntil=time+3.1; }
   function togglePause(force) {
@@ -84,7 +91,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   listen(canvas,'pointermove',point);
   listen(canvas,'pointerdown',event=>{
-    if(event.button!==0||paused||exposure||pendingExposure) return;
+    if(event.button!==0||paused||fault?.blocksExposure||exposure||pendingExposure) return;
     event.preventDefault();point(event);audio.wake();
     exposure={pointerId:event.pointerId,seconds:0,drift:0};
     canvas.setPointerCapture(event.pointerId);
@@ -195,8 +202,26 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function shoot(x,y,angle,velocity,properties) {
     shots.push({x,y,vx:Math.cos(angle)*velocity,vy:Math.sin(angle)*velocity,...properties});
   }
+  function updateFault() {
+    if(fault) {
+      if(fault.kind==='flip') player.angle=fault.angle+Math.PI*Math.min(1,(time-fault.start)/flipTime);
+      if(time>=fault.ends) {
+        message(fault.cleared);
+        fault=null;
+        nextFaultAt=time+randomInterval(24,38);
+      }
+      return;
+    }
+    if(time<nextFaultAt) return;
+    const type=faultTypes[Math.floor(Math.random()*faultTypes.length)];
+    fault={...type,start:time,ends:time+type.duration,angle:player.angle};
+    if(fault.blocksExposure) {
+      exposure=null;
+      pendingExposure=null;
+    }
+  }
   function movePlayer(dt) {
-    const pressed=(a,b)=>Number(input.keys.has(a)||input.keys.has(b));
+    const pressed=(a,b)=>Number(!fault?.blocksMount&&(input.keys.has(a)||input.keys.has(b)));
     const forward=pressed('w','arrowup')-pressed('s','arrowdown');
     const dither=pressed('d','arrowright')-pressed('a','arrowleft');
     if(target?.hp<=0) target=null;
@@ -219,15 +244,17 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const travel=distance(player,target)/(540+weapon.focal*.18);
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
-    const angle=turn(player.angle,desired,dt*mount.slew);
-    const aligning=Math.abs(angle-player.angle)>1e-6;
+    const angle=fault?.blocksMount?player.angle:turn(player.angle,desired,dt*mount.slew);
+    const aligning=fault?.kind==='flip'||Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
     if(moving&&forward) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
     player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
-    if(cooler&&time>=player.shieldReadyAt) player.shield=Math.min(shieldCapacity,player.shield+dt*cooler.recharge);
+    for(const shield of shieldStates) {
+      if(time>=shield.readyAt) shield.charge=Math.min(shield.shield,shield.charge+dt*shield.recharge);
+    }
     player.shieldFlash=Math.max(0,player.shieldFlash-dt);
     player.invulnerable=Math.max(0,player.invulnerable-dt);
     player.cloud=Math.max(0,player.cloud-dt);
@@ -247,11 +274,12 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const precisionError=.035+(1-mount.precision)*.22;
     const randomSpread=(precisionError+drift*.36)*sampling*(accessories.has('focus')?.48:1);
     const shotDamage=damage*capturedSignal/(1+drift*.75)*(player.cloud>0?.63:1);
+    const shotScale=1+clamp(Math.log2(shotDamage/damage)*.26,0,.9);
     for(let i=0;i<volleys;i++) {
       const angle=player.angle+(i-(volleys-1)/2)*spread+(Math.random()*2-1)*randomSpread;
       shoot(player.x+Math.cos(angle)*18,player.y+Math.sin(angle)*18,angle,540+weapon.focal*.18,{
-        life:1.9,damage:shotDamage,filter,color:filter.color,radius:volleys===1?4:2.5,
-        style:weapon.shotStyle,head:weapon.shotStyle==='lens'?2+weapon.focal/150:4,exposure:seconds
+        life:1.9,damage:shotDamage,filter,color:filter.color,radius:(volleys===1?4:2.5)*shotScale,
+        style:weapon.shotStyle,head:(weapon.shotStyle==='lens'?2+weapon.focal/150:4)*shotScale,exposure:seconds
       });
     }
     player.battery-=weapon.energy*signal;
@@ -263,11 +291,15 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     let incoming=amount*enemyDamage;
     if(source==='pixel'||source==='dark-pixel') incoming*=1-calibration;
     let absorbed=0;
-    if(source==='dark-pixel'&&cooler) {
-      absorbed=Math.min(incoming,player.shield);
-      player.shield-=absorbed;
-      player.shieldReadyAt=time+cooler.rechargeDelay;
-      if(absorbed) player.shieldFlash=.32;
+    const shield=shieldsBySource[source];
+    if(shield) {
+      absorbed=Math.min(incoming,shield.charge);
+      shield.charge-=absorbed;
+      shield.readyAt=time+shield.rechargeDelay;
+      if(absorbed) {
+        player.shieldFlash=.32;
+        player.shieldColor=shield.shieldColor;
+      }
     }
     player.battery-=incoming-absorbed;
     player.invulnerable=.55;
@@ -275,7 +307,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       player.cloud=5.5;
       message('Clouds detected. You must have purchased new equipment.');
     }
-    burst(player.x,player.y,absorbed?'#8fe4ff':'#ffc397',13);
+    burst(player.x,player.y,absorbed?shield.shieldColor:'#ffc397',13);
     audio.play('hit');
   }
   function moveEnemies(dt) {
@@ -304,7 +336,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
         }
       }
       enemy.covered=!enemy.shield&&units.some(other=>other.kind==='tower'&&other.hp>0&&distance(other,enemy)<162);
-      if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:kind==='dark-pixel'?10:15,kind);
+      if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:kind==='dark-pixel'?10:kind==='dust-mote'?8:15,kind);
       if(!def.fire) continue;
       enemy.fire-=dt;
       if(enemy.fire>0) continue;
@@ -416,7 +448,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     }
     ctx.restore();
     for(const unit of units) drawEnemy(ctx,unit,time);
-    drawShip(ctx,player,mount,weapon);
+    drawShip(ctx,player,mount,weapon,shieldStates);
     if(finished) {
       if(defeatedBoss&&outroProgress<1) drawBossDefeat(ctx,defeatedBoss,outroProgress,time);
       return;
@@ -432,7 +464,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     last=now;
     if(!paused&&!finished) {
       time+=dt;
-      movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
+      updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
       if(player.battery<=0) finish(false);
       else updateWaves();
     }
@@ -444,8 +476,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       return;
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
-    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,shield:player.shield,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
-      toast:time<toastUntil?toast:'',time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
+    callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,shields:shieldStates,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
+      toast:fault?.notice??(time<toastUntil?toast:''),time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
       queued:pendingExposure!==null,guiding,guideInstalled});
     draw();
     raf=requestAnimationFrame(frame);

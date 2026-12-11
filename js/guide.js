@@ -6,6 +6,7 @@ const descriptions={
   dust:'Slow, stubborn clumps of space dust. Give them room before they drift into ramming range.',
   'dark-pixel':'Dim squares that drift toward the ship. Active Cooling absorbs their hits, and Dark Calibration cuts damage from both Hot and Dark Pixels.',
   satellite:'They swoop past in formation, leaving glowing flight trails. They peel away at close range and fire as they pass.',
+  'dust-mote':'Small motes that rush the rig in pairs. A Flat Calibration shield absorbs their contact damage.',
   cloud:'Their purple shots fog your optics and lower damage for a few seconds. A dew heater keeps your optics clear.',
   tower:'A stationary floodlight that shoots and shields nearby enemies. A light pollution filter cuts through the glow.',
   hydrogen:'An orbiting guardian that fires three bolts at a time. H-alpha punches through its red shield.',

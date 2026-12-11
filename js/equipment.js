@@ -33,13 +33,14 @@ export const cameras = [
   {id:'large-pixel-camera', name:'Large-pixel CMOS camera', qe:.78, pixelSize:5.8, weight:.38, level:3, price:290, description:'Large pixels gather more signal over a long exposure and widen the shot spread.'}
 ];
 export const processing = [
-  {id:'dark-calibration', name:'Dark Calibration', reduction:.4, weight:0, level:2, price:100, description:'Reduces damage from Hot and Dark Pixels by 40%. Applies before the cooling shield absorbs Dark Pixel hits.'}
+  {id:'dark-calibration', name:'Dark Calibration', reduction:.4, weight:0, level:2, price:100, description:'Reduces damage from Hot and Dark Pixels by 40%. Applies before the cooling shield absorbs Dark Pixel hits.'},
+  {id:'flat-calibration', name:'Flat Calibration', weight:0, level:2, price:120, shieldAgainst:'dust-mote', shield:24, recharge:5, rechargeDelay:2.5, shieldName:'Flat shield', shieldColor:'#ffc975', meter:'flat', description:'Applies flat frames for a 24-point shield against Dust Motes. Recharges 2.5 seconds after the last mote hit.'}
 ];
 export function cameraFor(loadout) {
   return byId[loadout.cameras]??integratedCamera;
 }
 export const accessories = [
-  {id:'cooler', name:'Active Cooling', weight:.40, energy:.24, shield:30, recharge:6, rechargeDelay:2.5, level:2, price:155, description:'Powers a 30-point shield against Dark Pixels. The shield recharges after 2.5 seconds without a Dark Pixel hit. Uses battery charge in flight.'},
+  {id:'cooler', name:'Active Cooling', weight:.40, energy:.24, shieldAgainst:'dark-pixel', shield:30, recharge:6, rechargeDelay:2.5, shieldName:'Cooling shield', shieldColor:'#8fe4ff', meter:'thermal', level:2, price:155, description:'Powers a 30-point shield against Dark Pixels. The shield recharges after 2.5 seconds without a Dark Pixel hit. Uses battery charge in flight.'},
   {id:'heater', name:'Dew heater', weight:.25, energy:.13, level:3, price:185, description:'Protects optics from clouds and debuffs.'},
   {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Reduces long-exposure drift and preserves concentrated shot power. Use G to toggle guiding in flight.'},
   {id:'focus', name:'Electronic focuser', weight:.35, energy:.14, level:7, price:525, description:'Reduces shot dispersion around each beam.'}
@@ -69,8 +70,14 @@ function opticalTrain(loadout) {
     ? [loadout.wheels,...wheelFilters(loadout).map(filter=>filter?.id)]
     : [loadout.fixedFilter];
 }
+export function processingItems(loadout) {
+  return Array.isArray(loadout.processing)?loadout.processing:loadout.processing?[loadout.processing]:[];
+}
+export function shieldsFor(loadout) {
+  return [...loadout.accessories,...processingItems(loadout)].map(id=>byId[id]).filter(item=>item?.shieldAgainst);
+}
 export function mountedItems(loadout) {
-  return [loadout.mounts,loadout.weapons,loadout.cameras,loadout.processing,loadout.power,...opticalTrain(loadout),...loadout.accessories].filter(id=>id&&id!=='clear');
+  return [loadout.mounts,loadout.weapons,loadout.cameras,...processingItems(loadout),loadout.power,...opticalTrain(loadout),...loadout.accessories].filter(id=>id&&id!=='clear');
 }
 export function copiesOwned(state,id) {
   return state.owned.filter(item=>item===id).length;
