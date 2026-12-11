@@ -111,3 +111,8 @@ main{width:100%;max-width:1530px;margin:0 auto;padding:28px 36px 24px;align-self
   .combat-mode .combat-toolbar button{padding:5px 7px}
   .combat-mode .toast{bottom:91px}
 }
+
+.game-difficulty{display:flex;flex-wrap:wrap;justify-content:end;align-items:center;gap:4px 8px;color:var(--soft);font-size:12px}
+.game-difficulty select{padding:5px 7px;border:1px solid #354366;border-radius:6px;background:#151e33;color:var(--text);font:inherit}
+.game-difficulty #bortle-scope{letter-spacing:0;font:10px var(--mono)}
+@media(max-width:720px){.section-head:has(.game-difficulty){flex-wrap:wrap}.game-difficulty{justify-content:start}}

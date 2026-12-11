@@ -1,5 +1,5 @@
 import {createAudio} from './audio.js';
-import {regions,unlocked} from './campaign.js';
+import {bortleLevel,regions,unlocked} from './campaign.js';
 import {byId,canFly} from './equipment.js';
 import {createGame} from './game.js';
 import {openGuide} from './guide.js';
@@ -76,11 +76,16 @@ function launch(region) {
       }
       save();view.results(success,stats,animate);
     }
-  });
+  },state.bortle);
 }
 main.addEventListener('change',event=>{
-  if(screen!=='loadout') return;
   const {id,value}=event.target;
+  if(screen==='campaign'&&id==='game-bortle') {
+    state.bortle=bortleLevel(Number(value));
+    save();
+    return;
+  }
+  if(screen!=='loadout') return;
   const position=event.target.dataset.filterPosition;
   if(id==='rig-name') {
     currentRig(state).name=value.trim()||`Rig ${state.activeRig+1}`;

@@ -1,7 +1,13 @@
+export const defaultBortle=5;
+export const bortleLevels=[1,2,3,4,5,6,7,8,9];
+export function bortleLevel(value) {
+  return bortleLevels.includes(value)?value:defaultBortle;
+}
+
 export const regions = [
-  {id:'ursa', name:'Ursa Major', mission:'The Pixel Problem', bortle:1, color:'#83f4df', x:18, y:77, symbol:'✧', description:'Hot Pixels, Dust Bunnies & Starlink Satellites', boss:{kind:'satellite', name:'Starlink Supercluster'}, waves:[['pixel', 'dust'], ['satellite','pixel'], ['dust','satellite','pixel']], reward:85, xp:45},
-  {id:'orion', name:'Orion', mission:'Forecast: Hydrogen', bortle:5, color:'#ad9aff', x:50, y:72, symbol:'✦', description:'Cloud Monsters, Light Pollution Towers & Hydrogen Guardians', boss:{kind:'hydrogen', name:'Hydrogen Overlord'}, waves:[['cloud','pixel'], ['tower','satellite','cloud'], ['hydrogen','tower','dust']], reward:145, xp:65},
-  {id:'taurus', name:'Taurus', mission:'Claws of the Crab', batteryCarrier:'oxygen', bortle:9, color:'#80bbff', x:82, y:77, symbol:'✷', description:'Oxygen Guardians, Sulfur Guardians & the Crab Nebula', boss:{kind:'boss', name:'The Crab Nebula'}, waves:[['satellite','oxygen'], ['oxygen','cloud','sulfur'], ['boss']], reward:260, xp:100}
+  {id:'ursa', name:'Ursa Major', mission:'The Pixel Problem', difficulty:'Beginner', color:'#83f4df', x:18, y:77, symbol:'✧', description:'Hot Pixels, Dust Bunnies & Starlink Satellites', boss:{kind:'satellite', name:'Starlink Supercluster'}, waves:[['pixel', 'dust'], ['satellite','pixel'], ['dust','satellite','pixel']], reward:85, xp:45},
+  {id:'orion', name:'Orion', mission:'Forecast: Hydrogen', difficulty:'Medium', color:'#ad9aff', x:50, y:72, symbol:'✦', description:'Cloud Monsters, Light Pollution Towers & Hydrogen Guardians', boss:{kind:'hydrogen', name:'Hydrogen Overlord'}, waves:[['cloud','pixel'], ['tower','satellite','cloud'], ['hydrogen','tower','dust']], reward:145, xp:65},
+  {id:'taurus', name:'Taurus', mission:'Claws of the Crab', batteryCarrier:'oxygen', difficulty:'Hard', color:'#80bbff', x:82, y:77, symbol:'✷', description:'Oxygen Guardians, Sulfur Guardians & the Crab Nebula', boss:{kind:'boss', name:'The Crab Nebula'}, waves:[['satellite','oxygen'], ['oxygen','cloud','sulfur'], ['boss']], reward:260, xp:100}
 ];
 export function unlocked(region,state) {
   const index = regions.indexOf(region);

@@ -1,4 +1,5 @@
 import {byId} from './equipment.js';
+import {bortleLevel,defaultBortle} from './campaign.js';
 
 const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
@@ -7,7 +8,7 @@ const defaultLoadout = () => ({
   weapons:'lens50', mounts:'tracker', fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
-const initial = () => ({inventoryVersion:1, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
+const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
   rigs:[{name:'Rig 1',loadout:defaultLoadout()}], activeRig:0});
 function migrateProgress(saved) {
   const fresh=initial();
@@ -55,7 +56,7 @@ export function selectPlayer(id) {
 }
 export function restartPlayer(id) {
   const player=roster.players.find(entry=>entry.id===id);
-  if(player) player.progress={...initial(),mute:player.progress.mute};
+  if(player) player.progress={...initial(),mute:player.progress.mute,bortle:bortleLevel(player.progress.bortle)};
 }
 export function removePlayer(id) {
   roster.players=roster.players.filter(player=>player.id!==id);

@@ -1,5 +1,6 @@
 import {byId, payload, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js';
+import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawShip, paintSky} from './art.js';
 
 const tau=Math.PI*2;
@@ -11,7 +12,9 @@ const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','
 const groupCount=4;
 const randomInterval=(min,max)=>min+Math.random()*(max-min);
 
-export function createGame(canvas,region,loadout,audio,callbacks) {
+export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
+  const difficulty=bortleLevel(bortle)-defaultBortle;
+  const enemyHealth=1+difficulty*.065, enemyDamage=1+difficulty*.085;
   function fieldSize() {
     const {width,height}=canvas.getBoundingClientRect();
     const scale=600/Math.max(1,Math.min(width,height));
@@ -108,7 +111,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
     const along=.15+Math.random()*.7;
     const x=edge<2?edge*(width-60)+30:along*width;
     const y=edge>=2?(edge-2)*(height-60)+30:along*height;
-    const maxHp=def.hp*(elite?4.7:1);
+    const maxHp=def.hp*(elite?4.7:1)*enemyHealth;
     for(let i=0;i<(elite?1:def.count);i++) {
       units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
         size:def.size*(elite?1.35:1),phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite});
@@ -216,7 +219,7 @@ export function createGame(canvas,region,loadout,audio,callbacks) {
   }
   function hitPlayer(amount,cloud=false) {
     if(player.invulnerable>0) return;
-    player.battery-=amount;player.invulnerable=.55;
+    player.battery-=amount*enemyDamage;player.invulnerable=.55;
     if(cloud&&!accessories.has('heater')) {
       player.cloud=5.5;
       message('Clouds detected. You must have purchased new equipment.');
