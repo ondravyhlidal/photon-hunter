@@ -186,7 +186,9 @@ export function paintOpticIllustration(canvas,weapon) {
 const mountHulls={
   tracker:[[-17,-10],[-8,-10],[3,-5],[13,0],[3,5],[-8,10],[-17,10],[-13,0]],
   goto:[[-17,-13],[-5,-13],[5,-8],[13,0],[5,8],[-5,13],[-17,13],[-12,0]],
-  heavy:[[-20,-15],[-7,-15],[-2,-10],[10,-10],[15,0],[10,10],[-2,10],[-7,15],[-20,15],[-16,0]]
+  harmonic:[[-18,-14],[-9,-14],[4,-9],[15,0],[4,9],[-9,14],[-18,14],[-11,0]],
+  heavy:[[-20,-15],[-7,-15],[-2,-10],[10,-10],[15,0],[10,10],[-2,10],[-7,15],[-20,15],[-16,0]],
+  'direct-drive':[[-22,-16],[-13,-16],[-6,-11],[8,-11],[17,0],[8,11],[-6,11],[-13,16],[-22,16],[-15,0]]
 };
 
 export function drawShip(ctx,player,mount,weapon) {
@@ -205,7 +207,7 @@ export function drawShip(ctx,player,mount,weapon) {
   ctx.shadowColor=light;ctx.shadowBlur=9;ctx.lineWidth=1.6;
   polygon(ctx,mountHulls[mount.id]);
   ctx.fillStyle=light;
-  const runner=mount.id==='heavy'?11:mount.id==='goto'?9:7;
+  const runner=mount.slots===3?11:mount.slots===2?9:7;
   ctx.fillRect(-15,-runner,5,1.6);
   ctx.fillRect(-15,runner-1.6,5,1.6);
   ctx.translate(17-weapon.instrument.length*.13,0);

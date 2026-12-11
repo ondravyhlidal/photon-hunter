@@ -11,7 +11,9 @@ export const weapons = [
 export const mounts = [
   {id:'tracker', name:'Basic Star Tracker', payload:1.8, speed:285, acceleration:1500, slew:19, precision:.78, tracking:.73, energy:.29, slots:1, level:1, price:120, description:'A light, responsive manual mount. Longer exposures drift more on its basic tracking.'},
   {id:'goto', name:'GoTo Mount', payload:5.5, speed:250, acceleration:1250, slew:15, precision:.88, tracking:.88, energy:.42, slots:2, auto:true, level:3, price:420, description:'Acquire a target with Q. Improved tracking keeps longer exposures tighter.'},
-  {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, precision:.95, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories. Its high precision and tracking favor long exposures.'}
+  {id:'harmonic', name:'Harmonic Drive Mount', payload:7, speed:320, acceleration:1720, slew:26, precision:.91, tracking:.92, energy:.56, slots:2, auto:true, level:4, price:720, description:'A quick GoTo upgrade with faster turns and travel. Draws more charge when moving or aligning.'},
+  {id:'heavy', name:'Heavy Equatorial Mount', payload:13, speed:215, acceleration:960, slew:10, precision:.95, tracking:.93, energy:.51, slots:3, auto:true, level:6, price:1150, description:'Carries heavy optics and three accessories. Its high precision and tracking favor long exposures.'},
+  {id:'direct-drive', name:'Direct-drive Equatorial Mount', payload:15, speed:345, acceleration:1900, slew:32, precision:.97, tracking:.96, energy:.76, slots:3, auto:true, level:7, price:1650, description:'Fastest turns and travel, with room for heavy optics and three accessories. Highest movement power draw.'}
 ];
 export const filters = [
   {id:'clear', name:'No filter', color:'#83f4df', bands:[], broadband:1, weight:0, level:1, price:0, description:'Maximum broadband damage.'},

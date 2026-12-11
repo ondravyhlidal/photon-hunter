@@ -74,3 +74,7 @@ Hot and Dark Pixels damage rigs on contact. Active Cooling fits an accessory slo
 ### Ground power supplies
 
 Choose a battery under Rigs → Power supplies. The standard supply holds 175 charge. The Larger battery holds 230, the Big Power Bank holds 285, and the Field Power Station holds 350. Ground supplies use no payload weight or accessory slot. Each rig can reserve one owned power supply. Previously installed Larger batteries move to the power slot automatically.
+
+### Faster mounts
+
+The level 4 Harmonic Drive Mount and level 7 Direct-drive Equatorial Mount turn, accelerate, and travel faster than the earlier GoTo mounts. Both use more charge when moving or aligning. Mount cards show unloaded travel speed and the time required for a 180° turn.

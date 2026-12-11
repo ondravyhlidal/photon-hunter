@@ -99,7 +99,7 @@ export function renderGear(main,screen,state,category,notice) {
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
     if(category==='weapons') return `${item.weight} kg · ${item.rate} exposure gain/s · ${item.energy} base charge`;
-    if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;
+    if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Travel ${item.speed} u/s · 180° turn ${(Math.PI/item.slew).toFixed(2)} s · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;
     if(category==='cameras') return `${item.weight} kg · ${cameraStats(item)}`;
     if(category==='processing') return 'Processing slot · No payload weight';
     if(category==='power') return `${item.capacity} charge · 0 kg payload`;
@@ -107,6 +107,7 @@ export function renderGear(main,screen,state,category,notice) {
   };
   main.innerHTML=heading('OBSERVATORY',shopping?'Equipment Shop':'Rigs',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'PHOTON EXCHANGE':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+    ${category==='mounts'?'<p class="gear-note">Travel speeds are for unloaded mounts. Heavier equipment slows travel. Turn times show how quickly the mount can align with the cursor.</p>':''}
     ${category==='power'?`<p class="gear-note">${shopping?'Standard supply':powerFor(loadout).name} · ${shopping?defaultPower.capacity:powerFor(loadout).capacity} charge. Power supplies stay on the ground and use no payload weight or accessory slot.</p>`:''}
     ${category==='cameras'?`<p class="gear-note">${shopping?'Included on every rig':'Active camera'}: ${shopping?integratedCamera.name:cameraFor(loadout).name} · ${cameraStats(shopping?integratedCamera:cameraFor(loadout))}. Higher quantum efficiency captures more signal. Large pixels collect more during long exposures and widen the spread.</p>`:''}
     ${category==='weapons'?'<p class="gear-note">Hold to build exposure, then release to shoot. Longer exposures store more power and use more charge. Better mounts and autoguiding keep that power concentrated.</p>':''}
