@@ -14,7 +14,7 @@ const headerExperience=document.querySelector('#header-xp');
 const rigNameLabel=document.querySelector('#current-rig-name');
 const rigMount=document.querySelector('#rig-mount'), rigOptics=document.querySelector('#rig-optics');
 const audio=createAudio(()=>state.mute);
-let screen='campaign', category='weapons', notice='', game, mission;
+let screen='campaign', category='weapons', notice='', game, mission, flightView;
 const nextSector=()=>regions.find(region=>unlocked(region,state)&&!state.conquered.includes(region.id))?.id??regions[0].id;
 let selected=nextSector();
 const playerLabel=document.querySelector('#player-label');
@@ -37,6 +37,7 @@ function header() {
 }
 function navigate(destination) {
   game?.dispose();game=null;
+  flightView?.dispose();flightView=null;
   screen=destination;
   document.body.classList.toggle('combat-mode',screen==='combat');
   document.querySelectorAll('nav [data-screen]').forEach(button=>{
@@ -70,6 +71,7 @@ function launch(region) {
   mission=region;selected=region.id;
   navigate('combat');audio.wake();
   const view=renderCombat(main,region,state);
+  flightView=view;
   game=createGame(view.canvas,region,currentRig(state).loadout,audio,{
     hud:view.hud,pause:view.pause,
     reward(photons,xp) { state.photons+=photons;state.xp+=xp;save();header(); },

@@ -213,22 +213,26 @@ export function renderCombat(main,region,state) {
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="flight-rack${wheel?' has-wheel':''}">
-      <div class="combat-hud">
-        <div class="metric"><small id="battery-label">BATTERY</small><small>${power.name}</small><strong id="charge"></strong><progress id="battery-bar" aria-label="Battery charge"></progress>
-          ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
-            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
-        </div>
-        <div class="metric"><small>PHOTONS / EXPERIENCE</small><strong id="mission-wallet"></strong><progress id="xp-bar" aria-label="Experience progress"></progress></div>
-        <div class="metric"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
+        <div class="metric flight-optics"><small>OPTICS / ACTIVE FILTER</small><strong>${weapon.name}</strong> · <span id="filter"></span>${wheel?'':' <small class="fixed-filter">FIXED FOR FLIGHT</small>'}
           <small class="camera-readout">${camera.name} · ${cameraStats(camera)}</small>
           <div class="exposure-state"><small id="exposure-readout">EXPOSURE · 0.0 s</small><small id="guiding-state"></small></div>
           <progress id="exposure-meter" aria-label="Exposure time" value="0" max="${maxExposure}"></progress>
         </div>
-        <div class="metric"><small>WAVE PROGRESS</small><strong id="wave"></strong></div>
-      </div>
-      ${flightWheel(loadout)}
+        ${flightWheel(loadout)}
       </div>
     </header>
+    <div class="flight-readings">
+      <div class="flight-port">
+        <div class="metric"><small id="battery-label">BATTERY</small><strong id="charge"></strong><small>${power.name}</small><progress id="battery-bar" aria-label="Battery charge"></progress>
+          ${shields.map(shield=>`<small id="${shield.meter}-label" class="shield-label">${shield.shieldName.toUpperCase()} · ${shield.shield} / ${shield.shield}</small>
+            <progress id="${shield.meter}-meter" aria-label="${shield.shieldName}" max="${shield.shield}" value="${shield.shield}" style="accent-color:${shield.shieldColor}"></progress>`).join('')}
+        </div>
+      </div>
+      <div class="flight-starboard">
+        <div class="metric"><small>PHOTONS</small><strong id="mission-wallet"></strong><small id="flight-level"></small><progress id="xp-bar" aria-label="Experience progress"></progress></div>
+        <div class="metric"><small>WAVE</small><strong id="wave"></strong><small id="flight-time"></small></div>
+      </div>
+    </div>
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
@@ -244,7 +248,7 @@ export function renderCombat(main,region,state) {
       </div></div>
     </footer>
   </section>`;
-  const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
+  const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','flight-time','flight-level','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
   const shieldMeters=shields.map(shield=>({
     label:main.querySelector(`#${shield.meter}-label`),
     progress:main.querySelector(`#${shield.meter}-meter`)
@@ -264,7 +268,8 @@ export function renderCombat(main,region,state) {
       progress.value=shield.charge;
       text(label,`${shield.shieldName.toUpperCase()} · ${Math.ceil(shield.charge)} / ${shield.shield}`);
     });
-    text(refs['mission-wallet'],`✦ ${state.photons} · LVL ${xp.level}`);
+    text(refs['mission-wallet'],`✦ ${state.photons}`);
+    text(refs['flight-level'],`LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
     refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';
     refs.filter.style.color=frame.filter.color;text(refs.filter,frame.filter.name);
@@ -279,7 +284,8 @@ export function renderCombat(main,region,state) {
         else position.removeAttribute('aria-current');
       });
     }
-    text(refs.wave,`${frame.wave} / ${region.waves.length} · ${formatTime(frame.time)}`);
+    text(refs.wave,`${frame.wave} / ${region.waves.length}`);
+    text(refs['flight-time'],formatTime(frame.time));
     text(refs['combat-toast'],frame.toast);
     boss.hidden=!frame.boss;
     if(frame.boss) {
@@ -324,7 +330,15 @@ export function renderCombat(main,region,state) {
     if(animate) report.addEventListener('animationend',focusReport,{once:true});
     else focusReport();
   }
-  return {canvas:main.querySelector('canvas'),hud,pause,results};
+  const layout=main.querySelector('.flight-layout'),arena=layout.querySelector('.arena');
+  function alignInstruments() {
+    const width=`${arena.getBoundingClientRect().width}px`;
+    if(layout.style.getPropertyValue('--arena-span')!==width) layout.style.setProperty('--arena-span',width);
+  }
+  alignInstruments();
+  const observer=new ResizeObserver(alignInstruments);
+  observer.observe(arena,{box:'border-box'});
+  return {canvas:arena.querySelector('canvas'),hud,pause,results,dispose(){observer.disconnect();}};
 }
 function formatTime(seconds) {
   return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;

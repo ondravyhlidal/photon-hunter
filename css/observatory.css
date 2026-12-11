@@ -294,25 +294,54 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 
 .manifest-title { margin: 0 0 9px; font-size: 15px; }
 .game-difficulty #system-config-label { color: var(--cyan); letter-spacing: .04em; }
-.combat-mode .flight-layout { padding: 6px 8px; gap: 5px; }
+.combat-mode .flight-layout {
+  padding: 6px 8px;
+  gap: 5px;
+  grid-template-areas: "top" "readings" "stage" "foot";
+  grid-template-rows: auto auto minmax(72px,1fr) auto;
+}
 .combat-mode .mission-strip { margin-bottom: 4px; gap: 8px; }
 .combat-mode .mission-strip h1 { font-size: clamp(14px,1.6vw,20px); }
 .combat-mode .arena { border-radius: 0; box-shadow: none; }
 .combat-mode :is(.metric,.flight-wheel,.boss,.result-card,.combat-toolbar button,.overlay button,.result-card button) { border-radius: 0; }
-.flight-rack { display: grid; gap: 6px; grid-template-columns: minmax(0,1fr); align-items: start; }
-.flight-rack.has-wheel { grid-template-columns: minmax(0,1fr) minmax(130px,21%); }
-.combat-mode .combat-hud { gap: 5px; margin: 0; }
+.flight-rack { display: grid; gap: 6px; grid-template-columns: minmax(0,1fr); align-items: stretch; }
+.flight-rack.has-wheel { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); }
+.flight-top { grid-area: top; }
+.flight-footer { grid-area: foot; }
+.arena-stage { grid-area: stage; }
+.combat-mode :is(.flight-top,.flight-footer,.flight-readings) {
+  width: min(100%,var(--arena-span,100%));
+  max-width: none;
+  justify-self: center;
+}
+.flight-readings { grid-area: readings; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.25fr); gap: 5px; }
+.flight-port,.flight-starboard { display: grid; min-width: 0; gap: 5px; align-items: start; }
+.flight-starboard { grid-template-columns: 1fr 1fr; }
+.flight-readings .metric { overflow-wrap: anywhere; }
+.flight-optics { min-width: 0; }
+@media (min-width: 1000px) and (min-aspect-ratio: 3/2) {
+  .combat-mode .flight-layout {
+    --rail: clamp(74px,6.1vw,104px);
+    grid-template-columns: minmax(var(--rail),1fr) minmax(0,100%) minmax(var(--rail),1fr);
+    grid-template-areas: ". top ." "port stage starboard" ". foot .";
+    grid-template-rows: auto minmax(72px,1fr) auto;
+  }
+  .flight-readings { display: contents; }
+  .flight-port,.flight-starboard { width:var(--rail); grid-template-columns: 1fr; align-self: center; }
+  .flight-port { grid-area: port; justify-self: end; }
+  .flight-starboard { grid-area: starboard; justify-self: start; }
+}
 .combat-mode .metric { padding: 4px 7px; font-size: 11px; }
 .combat-mode .metric small { font-size: 9px; margin-bottom: 1px; }
 .combat-mode .metric progress { height: 5px; margin-top: 2px; }
 .combat-mode .metric :is(.camera-readout,.shield-label) { margin-top: 3px; }
 .combat-mode .exposure-state { gap: 2px 6px; margin-top: 3px; }
-.combat-mode .flight-wheel { width: 100%; max-width: none; gap: 6px; padding: 4px 6px; }
-.combat-mode .flight-wheel h2 { font-size: 10px; margin-bottom: 2px; }
+.combat-mode .flight-wheel { width: 100%; max-width: none; gap: 10px; padding: 5px 8px; }
+.combat-mode .flight-wheel h2 { font-size: 11px; margin-bottom: 3px; }
 .combat-mode .flight-wheel ul { gap: 1px 3px; }
-.combat-mode .flight-wheel li { padding: 1px 2px; font-size: 9px; }
-.combat-mode .wheel-face { width: 36px; height: 36px; }
-.combat-mode .wheel-position { width: 10px; height: 10px; font-size: 7px; }
+.combat-mode .flight-wheel li { padding: 2px 3px; font-size: 10px; }
+.combat-mode .wheel-face { flex: 0 0 auto; width: 47px; height: 47px; }
+.combat-mode .wheel-position { width: 13px; height: 13px; font-size: 8px; }
 .combat-mode .toast { min-height: 13px; margin-bottom: 1px; font-size: 10px; }
 .combat-mode .combat-toolbar button { padding: 5px 9px; font-size: 12px; }
 .observation-status { font: 600 clamp(13px,2vw,17px) system-ui,sans-serif; margin-top: 5px; color: var(--cyan); }
