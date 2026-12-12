@@ -332,16 +332,23 @@ export function drawEnemy(ctx,e,time) {
   ctx.restore();
 }
 
-export function drawPickup(ctx,x,y,battery,scale=1) {
+export function drawPickup(ctx,x,y,kind,scale=1) {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(scale,scale);
-  ctx.fillStyle=battery?'#ffc975':'#a0ffeb';
+  ctx.fillStyle=kind==='battery'?'#ffc975':kind==='stacking'?'#c5b2ff':'#a0ffeb';
   ctx.shadowColor=ctx.fillStyle;
   ctx.shadowBlur=14*scale;
-  if(battery) {
+  if(kind==='battery') {
     ctx.fillRect(-5,-7,10,14);
     ctx.fillRect(-2,-9,4,2);
+  } else if(kind==='stacking') {
+    ctx.strokeStyle=ctx.fillStyle;
+    ctx.fillStyle='#241941';
+    ctx.lineWidth=1.5;
+    for(const offset of [4,0,-4]) {
+      polygon(ctx,[[0,offset-6],[9,offset-1],[0,offset+4],[-9,offset-1]]);
+    }
   } else {
     ctx.beginPath();
     ctx.arc(0,0,3.8,0,Math.PI*2);

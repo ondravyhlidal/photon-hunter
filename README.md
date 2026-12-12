@@ -87,6 +87,8 @@ Ursa Major introduces Hot Pixels in its first wave, then adds Starlink Satellite
 
 Each constellation has three missions with distinct bosses. Regular kills award XP you can bank, even on failed attempts. A boss defeat checks both your XP and how many distinct bosses you’ve cleared in that constellation before awarding a level. Ursa Major advances you to level 2 after two bosses and to level 3 after all three if you have enough XP. Orion and Taurus can take you to levels 5 and 8. The boss awards 80% of a full clear’s XP. Bosses circle at firing range, pull back when pursued, and move faster as their batteries drain. At Bortle 3 and above they can sidestep incoming fire, with a cooldown and a brief pause in their volleys. Boss battery scales with Bortle, while XP rewards are the same at every setting. Existing ranks carry over, and old sector wins count as clears of their original bosses.
 
+Every tenth regular enemy drops a violet Stacking pickup. It boosts damage from shots released in the next 10 seconds by 50%. Picking up another refreshes the timer.
+
 Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. When it starts, loose photons disappear from the field. Collected photons and battery pickups are safe. Each interruption is shown in the flight messages below the field.
 
 ### Audio

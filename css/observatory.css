@@ -506,3 +506,22 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .mission-announcement:not(:empty) { animation: none; }
 }
 .arena:has(#pause-overlay:not([hidden])) .mission-announcement { animation-play-state: paused; }
+
+.stacking-hud {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 5px 8px;
+  border: 1px solid #8e77c9;
+  background: #1c1531;
+  color: #e2d6ff;
+  font: 700 10px var(--mono);
+  pointer-events: none;
+}
+.stacking-hud[hidden] { display: none; }
+.stacking-time { min-width: 3ch; text-align: right; }

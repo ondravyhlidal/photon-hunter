@@ -1,7 +1,7 @@
 import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=9';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
 import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=9';
-import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=8';
+import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=11';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {constellations} from './constellations.js';
 
@@ -266,6 +266,7 @@ export function renderCombat(main,region,state) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}<path d="m18 15 5 5m0-5-5 5"/></svg>
             <div><strong>${title}</strong><span>${detail}</span></div>
           </div>`).join('')}
+        <div class="stacking-hud" hidden><span>STACKING · +50% DAMAGE</span> <span class="stacking-time"></span></div>
         <div class="mission-announcement" role="status" aria-atomic="true"></div>
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
@@ -288,6 +289,7 @@ export function renderCombat(main,region,state) {
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   const announcement=main.querySelector('.mission-announcement');
+  const stacking=main.querySelector('.stacking-hud'), stackingTime=stacking.querySelector('.stacking-time');
   const startingLevel=experience(state).level;
   let announcedBoss=false, announceUntil=0;
   let shownPosition;
@@ -301,6 +303,8 @@ export function renderCombat(main,region,state) {
   function text(node,value) { if(node.textContent!==value) node.textContent=value; }
   function hud(frame) {
     const xp=experience(state);
+    stacking.hidden=frame.stackingRemaining<=0;
+    if(!stacking.hidden) text(stackingTime,`${Math.ceil(frame.stackingRemaining)}s`);
     if(frame.boss&&!announcedBoss) {
       announcedBoss=true;
       announceBoss(frame.time);
@@ -347,6 +351,7 @@ export function renderCombat(main,region,state) {
     else pauseButton.focus({preventScroll:true});
   }
   function results(success,stats,animate) {
+    stacking.hidden=true;
     announcement.replaceChildren();
     for(const alert of usbAlerts) alert.hidden=true;
     boss.hidden=true;

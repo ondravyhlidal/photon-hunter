@@ -1,4 +1,4 @@
-import {drawEnemy,drawPickup} from './art.js?v=8';
+import {drawEnemy,drawPickup} from './art.js?v=11';
 import {enemies} from './enemies.js?v=8';
 
 const descriptions={
@@ -15,8 +15,9 @@ const descriptions={
   boss:'The pulsar starts with aimed bursts. As the Crab weakens, the cannon switches to increasingly dense spinning volleys.'
 };
 const pickups=[
-  {name:'Photons',battery:false,description:'Mint-green sparks dropped by defeated enemies. Fly close to pull them in, then spend them on gear. A camera USB dropout wipes loose photons from the field.'},
-  {name:'Battery charge',battery:true,description:'Amber cells that occasionally drop from enemies. Each restores up to 35 charge.'}
+  {name:'Photons',pickup:'photon',description:'Mint-green sparks dropped by defeated enemies. Fly close to pull them in, then spend them on gear. A camera USB dropout wipes loose photons from the field.'},
+  {name:'Battery charge',pickup:'battery',description:'Amber cells that occasionally drop from enemies. Each restores up to 35 charge.'},
+  {name:'Stacking',pickup:'stacking',description:'Violet image layers dropped every ten regular kills. For 10 seconds, released shots deal 50% more damage. Another pickup refreshes the timer.'}
 ];
 
 export function openGuide(container,mission) {
@@ -37,7 +38,7 @@ export function openGuide(container,mission) {
     const entry=[...entries,...pickups][index];
     const ctx=canvas.getContext('2d');
     if(!entry.kind) {
-      drawPickup(ctx,56,48,entry.battery,2.4);
+      drawPickup(ctx,56,48,entry.pickup,2.4);
       return;
     }
     const def=enemies[entry.kind];
