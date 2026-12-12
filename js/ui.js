@@ -2,7 +2,7 @@ import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
 import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=15';
 import {enemies} from './enemies.js?v=8';
-import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=15';
+import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=19';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
@@ -11,8 +11,37 @@ export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ /
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
 const status = (region,state) => sectorCleared(region,state)?'Conquered':region.missions.some(mission=>unlocked(mission,state))?'Available':'Locked';
 
+const missionMarkers={
+  ursa:{code:'U',points:[[42,68],[51,73],[61,65]]},
+  orion:{code:'O',points:[[14,39],[12,48],[18,57]]},
+  taurus:{code:'T',points:[[21,29],[30,30],[37,39]]},
+  cygnus:{code:'CY',points:[[64,29],[73,35],[74,47]]},
+  cassiopeia:{code:'CA',points:[[39,28],[48,25],[53,32]]},
+  scorpius:{code:'S',points:[[88,53],[88,70],[79,76]]}
+};
+const missionState=(mission,state)=>state.clearedMissions.includes(mission.id)?'Cleared':unlocked(mission,state)?'Available':'Locked';
+
+function atlasMarkers(region,state,selected) {
+  const [ra,dec]=constellations[region.id].stars[chartAnchors[region.id]];
+  const {x,y}=projectSkyDisk(ra,dec);
+  const sectorStatus=status(region,state);
+  const {code,points}=missionMarkers[region.id];
+  return `<button type="button" class="atlas-target ${region.id===selected?'selected':''}" data-sector-status="${sectorStatus.toLowerCase()}" data-rank="${region.difficulty.toLowerCase()}" style="--target-color:${region.color};left:${x*100}%;top:${y*100}%" data-region="${region.id}" aria-haspopup="dialog" aria-label="${region.name}, ${sectorStatus}" title="${region.name} · ${region.difficulty} · ${sectorStatus}">
+    <span class="atlas-target-symbol" aria-hidden="true">${region.symbol}</span>
+    <span class="atlas-target-label" aria-hidden="true">${region.name}</span>
+  </button>
+  ${region.missions.map((mission,index)=>{
+    const stateLabel=missionState(mission,state),[left,top]=points[index];
+    const label=`${code}${String(mission.number).padStart(2,'0')}`;
+    return `<button type="button" class="atlas-mission" data-region="${region.id}" data-atlas-mission="${mission.id}" data-mission-status="${stateLabel.toLowerCase()}" style="left:${left}%;top:${top}%" aria-haspopup="dialog" aria-label="${region.name}, ${mission.mission}, ${stateLabel}" title="${mission.mission} · ${stateLabel}">
+      <span class="atlas-mission-glyph" aria-hidden="true">${stateLabel==='Cleared'?'✓':'◆'}</span>
+      <span class="atlas-mission-code" aria-hidden="true">${label}</span>
+    </button>`;
+  }).join('')}`;
+}
+
 export function renderCampaign(main,state,selected) {
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation for its missions.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation or mission marker.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
     `<section class="atlas-panel" aria-label="Campaign star map">
       <div class="atlas-toolbar">
         <span>North celestial pole · Rim −60° declination</span>
@@ -25,15 +54,13 @@ export function renderCampaign(main,state,selected) {
       <div class="atlas-viewport" tabindex="0" role="group" aria-label="Star chart. Arrow keys pan, plus and minus zoom, zero resets.">
         <div class="atlas-disk">
           <canvas width="1400" height="1400" aria-hidden="true"></canvas>
-          ${regions.map(region=>{
-            const [ra,dec]=constellations[region.id].stars[chartAnchors[region.id]];
-            const {x,y}=projectSkyDisk(ra,dec);
-            return `<button type="button" class="atlas-target ${region.id===selected?'selected':''}" style="--target-color:${region.color};left:${x*100}%;top:${y*100}%" data-region="${region.id}" aria-haspopup="dialog" aria-label="${region.name}, ${status(region,state)}">
-              <span class="atlas-target-symbol" aria-hidden="true">${region.symbol}</span>
-              <span class="atlas-target-label" aria-hidden="true">${region.name}</span>
-            </button>`;
-          }).join('')}
+          ${regions.map(region=>atlasMarkers(region,state,selected)).join('')}
         </div>
+      </div>
+      <div class="atlas-legend" aria-label="Map legend">
+        <span><b data-mission-status="available">◆</b> Available</span>
+        <span><b data-mission-status="locked">◆</b> Locked</span>
+        <span><b data-mission-status="cleared">✓</b> Cleared</span>
       </div>
     </section>
     <div class="section-head">
@@ -45,11 +72,11 @@ export function renderCampaign(main,state,selected) {
       </div>
     </div>`;
   const viewport=main.querySelector('.atlas-viewport');
-  paintCampaignMap(viewport.querySelector('canvas'),regions);
+  paintCampaignMap(viewport.querySelector('canvas'),regions.map(region=>({...region,locked:status(region,state)==='Locked'})));
   bindAtlasNavigation(viewport,main.querySelector('.atlas-controls'));
   viewport.addEventListener('click',event=>{
     const button=event.target.closest('[data-region]');
-    if(button) openSectorMissions(main,state,regions.find(region=>region.id===button.dataset.region));
+    if(button) openSectorMissions(main,state,regions.find(region=>region.id===button.dataset.region),button.dataset.atlasMission);
   });
 }
 
@@ -151,7 +178,7 @@ function bindAtlasNavigation(viewport,controls) {
   });
 }
 
-function openSectorMissions(main,state,region) {
+function openSectorMissions(main,state,region,selectedMission) {
   const ready=canFly(currentRig(state).loadout);
   const dialog=document.createElement('dialog');
   dialog.className='field-guide sector-dialog';
@@ -163,9 +190,9 @@ function openSectorMissions(main,state,region) {
       <p>${region.description}</p>
       <ol class="sector-missions">${region.missions.map(mission=>{
         const available=unlocked(mission,state),cleared=state.clearedMissions.includes(mission.id);
-        const status=cleared?'Cleared':available?'Available':'Locked';
+        const status=missionState(mission,state);
         const badge=cleared?'✓':available?'▶':'🔒';
-        return `<li data-mission-status="${status.toLowerCase()}">
+        return `<li data-mission-entry="${mission.id}" data-mission-status="${status.toLowerCase()}"${selectedMission===mission.id?' class="selected-mission" tabindex="-1"':''}>
           <div class="mission-emblem" aria-hidden="true">
             <canvas width="112" height="112" data-mission-icon="${mission.id}"></canvas>
             <span class="mission-emblem-badge">${badge}</span>
@@ -189,6 +216,7 @@ function openSectorMissions(main,state,region) {
   main.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.showModal();
+  dialog.querySelector('.selected-mission')?.focus();
 }
 
 export function renderHome(main) {

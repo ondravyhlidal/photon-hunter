@@ -127,7 +127,9 @@ export function paintCampaignMap(canvas,regions) {
     ctx.moveTo(center,center);ctx.lineTo(x*size,y*size);
   }
   ctx.stroke();
-  for(const {id,color} of regions) {
+  for(const {id,color,locked} of regions) {
+    ctx.globalAlpha=locked?.37:1;
+    ctx.setLineDash(locked?[6,6]:[]);
     const chart=constellations[id];
     const points=Object.fromEntries(Object.entries(chart.stars).map(([name,[ra,dec,magnitude]])=>
       [name,{...projectSkyDisk(ra,dec),magnitude}]));

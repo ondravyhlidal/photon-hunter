@@ -581,8 +581,8 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   position: absolute;
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: clamp(14px,8cqmin,27px);
+  height: clamp(14px,8cqmin,27px);
   padding: 0;
   transform: translate(-50%,-50%) scale(var(--pin-scale,1));
   border: 1px solid var(--target-color);
@@ -618,7 +618,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .atlas-viewport { height: auto; aspect-ratio: 1; max-height: max(180px,calc(100svh - 225px)); }
 }
 @media (max-width: 500px) {
-  .atlas-target { width: 21px; height: 21px; font-size: 12px; }
+  .atlas-target { font-size: 12px; }
   .atlas-target-label { font-size: 8px; }
 }
 
@@ -740,4 +740,62 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   color: var(--mission-state);
   font: 10px var(--mono);
   text-transform: uppercase;
+}
+
+.atlas-target[data-rank="medium"] { border-radius: 6px; }
+.atlas-target[data-rank="hard"] { border-radius: 2px; border-width: 2px; }
+.atlas-target[data-rank="expert"] { border-radius: 2px; border: 3px double var(--target-color); }
+.atlas-target[data-sector-status="locked"] {
+  --sector-dim: color-mix(in srgb,var(--target-color) 45%,#344555);
+  border-color: var(--sector-dim);
+  border-style: dashed;
+  color: color-mix(in srgb,var(--target-color) 55%,#7d8c99);
+}
+.atlas-target[data-sector-status="conquered"] { box-shadow: 0 0 0 2px #b6e3a9; }
+.atlas-mission,.atlas-legend b { --marker-color: #9de0df; color: var(--marker-color); }
+.atlas-mission[data-mission-status="cleared"],.atlas-legend [data-mission-status="cleared"] { --marker-color: #b6e3a9; }
+.atlas-mission[data-mission-status="locked"],.atlas-legend [data-mission-status="locked"] { --marker-color: #8997aa; }
+.atlas-mission {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(13px,7cqmin,25px);
+  height: clamp(13px,7cqmin,25px);
+  padding: 0;
+  transform: translate(-50%,-50%) scale(var(--pin-scale,1));
+  border: 1px solid var(--marker-color);
+  border-radius: 50%;
+  background: #0c1928;
+  font: 12px var(--mono);
+}
+.atlas-mission[data-mission-status="locked"] { border-style: dashed; background: #111823; }
+.atlas-mission:is(:hover,:focus-visible) { z-index: 2; outline: 1px solid currentColor; outline-offset: 3px; }
+.atlas-mission-code {
+  position: absolute;
+  left: calc(100% + 3px);
+  padding: 1px 2px;
+  background: #080f1cdd;
+  font-size: 9px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.atlas-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 16px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font: 10px var(--mono);
+}
+.atlas-legend b { margin-right: 3px; }
+.sector-dialog .selected-mission { outline: 1px solid var(--mission-state); outline-offset: -2px; }
+@media (max-width: 500px) {
+  .atlas-mission { font-size: 10px; }
+  .atlas-mission-code { display: none; }
+}
+
+@container (height < 360px) {
+  .atlas-mission-code { display: none; }
 }
