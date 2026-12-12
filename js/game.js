@@ -1,6 +1,6 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js?v=8';
-import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=8';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=9';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=8';
 
 const tau=Math.PI*2;
@@ -179,7 +179,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const along=.15+Math.random()*.7;
     const x=edge<2?edge*(width-60)+30:along*width;
     const y=edge>=2?(edge-2)*(height-60)+30:along*height;
-    const maxHp=def.hp*(elite?4.7:1)*enemyHealth;
+    const batteryMultiplier=elite?7.05:kind==='boss'?1.25:1;
+    const maxHp=def.hp*batteryMultiplier*enemyHealth;
     for(let i=0;i<(elite?1:def.count);i++) {
       units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
         size:def.size*(elite?1.35:1),dodgeUntil:0,dodgeReadyAt:0,phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite,trail:def.trailColor?[]:null});

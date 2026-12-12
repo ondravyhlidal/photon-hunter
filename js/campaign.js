@@ -34,7 +34,7 @@ export const regions=sectors.map(({missions:entries,...sector})=>({...sector,mis
   const waveXp=entry.waves.filter(roster=>roster[0]!=='boss').flatMap(waveGroups)
     .reduce((sum,kind)=>sum+enemies[kind].count*enemies[kind].xp,0);
   return {...entry,id:`${sector.id}-${index+1}`,sectorId:sector.id,name:sector.name,
-    number:index+1,bossXp:waveXp+(sector.id==='taurus'?15:0),
+    number:index+1,bossXp:waveXp*4,
     batteryCarrier:sector.id==='taurus'?'oxygen':undefined};
 })}));
 export const missions=regions.flatMap(region=>region.missions);
