@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=14';
 import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=15';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=17';
+import {createGame} from './game.js?v=20';
 import {openGuide} from './guide.js?v=15';
 import {renderPlayers} from './players.js?v=15';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=15';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=19';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=20';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -135,8 +135,10 @@ document.addEventListener('click',event=>{
     save();header();
     audio.wake().then(ready=>{if(ready) audio.play('enabled');});
     if(action==='mute-flight') {
-      button.textContent=mute.textContent;
-      button.setAttribute('aria-pressed',String(state.mute));
+      for(const control of main.querySelectorAll('[data-action="mute-flight"]')) {
+        control.textContent=mute.textContent;
+        control.setAttribute('aria-pressed',String(state.mute));
+      }
     }
     return;
   }

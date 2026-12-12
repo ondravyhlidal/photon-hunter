@@ -96,12 +96,17 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   }
 
   function message(value) { toast=value;toastUntil=time+3.1; }
+  const portrait=window.matchMedia('(pointer: coarse) and (orientation: portrait)');
+  const flightStopped=()=>paused||portrait.matches||finished;
+  function resetInput() {
+    input.keys.clear();exposure=null;pendingExposure=null;
+    for(const reset of resetPads) reset();
+  }
   function togglePause(force) {
     if(finished) return;
     paused=force??!paused;
-    input.keys.clear();exposure=null;pendingExposure=null;
-    for(const reset of resetPads) reset();
-    audio.setPaused(paused);
+    resetInput();
+    audio.setPaused(flightStopped());
     callbacks.pause(paused);
   }
   let pointerPosition;
@@ -130,7 +135,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     draw();
   }
   function beginExposure(pointerId) {
-    if(paused||finished||fault?.blocksExposure||exposure||pendingExposure) return false;
+    if(flightStopped()||fault?.blocksExposure||exposure||pendingExposure) return false;
     audio.wake();
     exposure={pointerId,seconds:0,drift:0};
     return true;
@@ -160,70 +165,102 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     listen(canvas,type,event=>cancelExposure(event.pointerId));
   }
 
-  function bindPad(pad,update,start,release,cancel) {
-    let pointerId=null, centerX,centerY,radius;
-    const knob=pad.querySelector('.touch-knob');
-    function move(event) {
-      if(event.pointerId!==pointerId||paused||finished) return;
-      const dx=event.clientX-centerX,dy=event.clientY-centerY;
-      const range=Math.hypot(dx,dy),scale=Math.min(1,radius/(range||1));
-      knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
-      const magnitude=clamp((range/radius-.14)/.86,0,1);
-      update(dx/(range||1)*magnitude,dy/(range||1)*magnitude);
-    }
+  function bindTouch(element,{start,move,release,clear}) {
+    let active=null;
     function reset() {
-      const current=pointerId;
-      pointerId=null;
-      if(current!==null&&pad.hasPointerCapture(current)) pad.releasePointerCapture(current);
-      knob.style.transform='';
-      update(0,0);
+      if(!active) return;
+      const {id}=active;
+      active=null;
+      if(element.hasPointerCapture(id)) element.releasePointerCapture(id);
+      clear?.(id);
     }
-    listen(pad,'pointerdown',event=>{
-      if(event.button!==0||pointerId!==null||paused||finished) return;
+    listen(element,'pointerdown',event=>{
+      if(event.button!==0||active||flightStopped()) return;
       event.preventDefault();
-      pointerId=event.pointerId;
-      const rect=pad.getBoundingClientRect();
-      centerX=rect.left+rect.width/2;centerY=rect.top+rect.height/2;
-      radius=Math.min(rect.width,rect.height)*.32;
-      pad.setPointerCapture(pointerId);
-      move(event);
-      start?.(pointerId);
+      active={id:event.pointerId,x:event.clientX,y:event.clientY};
+      element.setPointerCapture(active.id);
+      start?.(active);
     });
-    listen(pad,'pointermove',move);
-    listen(pad,'pointerup',event=>{
-      if(event.pointerId!==pointerId) return;
-      move(event);
-      release?.(pointerId);
+    function update(event) {
+      if(active?.id!==event.pointerId||flightStopped()) return;
+      move?.(event,active);
+    }
+    listen(element,'pointermove',update);
+    listen(element,'pointerup',event=>{
+      if(active?.id!==event.pointerId) return;
+      update(event);
+      release?.(active.id);
       reset();
     });
-    for(const type of ['pointercancel','lostpointercapture']) listen(pad,type,event=>{
-      if(event.pointerId!==pointerId) return;
-      cancel?.(pointerId);
-      reset();
+    for(const type of ['pointercancel','lostpointercapture']) listen(element,type,event=>{
+      if(active?.id===event.pointerId) reset();
     });
     return reset;
   }
   const resetPads=[];
   if(touchControls) {
-    resetPads.push(bindPad(touchControls.move,(x,y)=>{input.touchX=x;input.touchY=y;}));
-    resetPads.push(bindPad(touchControls.aim,(x,y)=>{
-      if(x||y) input.aimAngle=Math.atan2(y,x);
-    },beginExposure,queueExposure,cancelExposure));
-    listen(touchControls.root,'click',event=>{
-      if(paused||finished) return;
-      const action=event.target.closest('button')?.dataset;
+    const {root,move,aim,expose}=touchControls;
+    const knob=move.querySelector('.touch-knob');
+    resetPads.push(bindTouch(move,{
+      start(contact) {
+        const rect=move.getBoundingClientRect();
+        knob.style.left=`${contact.x-rect.left}px`;
+        knob.style.top=`${contact.y-rect.top}px`;
+        move.classList.add('engaged');
+      },
+      move(event,contact) {
+        const dx=event.clientX-contact.x,dy=event.clientY-contact.y;
+        const range=Math.hypot(dx,dy),radius=44;
+        const magnitude=clamp((range-4)/(radius-4),0,1);
+        input.touchX=dx/(range||1)*magnitude;
+        input.touchY=dy/(range||1)*magnitude;
+        knob.style.transform=`translate(calc(-50% + ${input.touchX*radius}px),calc(-50% + ${input.touchY*radius}px))`;
+      },
+      clear() {
+        input.touchX=0;input.touchY=0;
+        move.classList.remove('engaged');
+        knob.style.transform='';
+      }
+    }));
+    resetPads.push(bindTouch(aim,{
+      move(event,contact) {
+        const delta=event.clientY-contact.y;
+        contact.y=event.clientY;
+        if(!delta||fault?.blocksMount) return;
+        target=null;
+        const angle=(input.aimAngle??player.angle)+delta*.018;
+        input.aimAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
+      }
+    }));
+    resetPads.push(bindTouch(expose,{
+      start:({id})=>beginExposure(id),release:queueExposure,clear:cancelExposure
+    }));
+    listen(root,'click',event=>{
+      const button=event.target.closest('button');
+      const action=button?.dataset;
+      if(action?.touchAction==='controls') {
+        const visible=root.classList.toggle('show-touch-guides');
+        button.setAttribute('aria-pressed',String(visible));
+      }
+      if(flightStopped()) return;
       if(action?.touchAction==='guide') toggleGuiding();
       if(action?.touchAction==='goto') toggleTarget();
       if(action?.flightFilter!==undefined) selectFilter(Number(action.flightFilter));
     });
   }
+  listen(portrait,'change',()=>{
+    if(finished) return;
+    resetInput();
+    audio.setPaused(flightStopped());
+  });
+  if(portrait.matches) audio.setPaused(true);
   listen(window,'blur',()=>togglePause(true));
   listen(window,'keydown',event=>{
     const key=event.key.toLowerCase();
     if (!keysForGame.has(key)) return;
     event.preventDefault();
     if((key==='escape'||key==='p')&&!event.repeat) {togglePause();return;}
-    if(paused) return;
+    if(flightStopped()) return;
     input.keys.add(key);
     if(key==='g'&&!event.repeat) toggleGuiding();
     if(key==='q'&&!event.repeat) toggleTarget();
@@ -691,7 +728,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     if(pixelRatio!==(window.devicePixelRatio||1)) syncResolution();
     const dt=last===null?0:clamp((now-last)/1000,0,.033);
     last=now;
-    if(!paused&&!finished) {
+    if(!flightStopped()) {
       time+=dt;
       audio.updateMusic();
       updateWeather(dt);updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
