@@ -63,6 +63,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(finished) return;
     paused=force??!paused;
     input.keys.clear();exposure=null;pendingExposure=null;
+    audio.setPaused(paused);
     callbacks.pause(paused);
   }
   let pointerPosition;
@@ -310,7 +311,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     burst(player.x,player.y,absorbed?shield.shieldColor:'#ffc397',13);
     audio.play('hit');
   }
+  function soundEnemy(cue,enemy,range) {
+    audio.enemy(cue,enemy.elite?'boss':enemy.kind,range,(enemy.x-player.x)/400);
+  }
   function moveEnemies(dt) {
+    let nearestMover, nearestRange=Infinity;
     for(const enemy of units) {
       const {def,kind}=enemy;
       const range=distance(enemy,player), aim=angleTo(enemy,player);
@@ -328,6 +333,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       enemy.x=clamp(enemy.x+enemy.vx*dt,18,width-18);
       enemy.y=clamp(enemy.y+enemy.vy*dt,18,height-18);
       enemy.angle=heading;
+      if(pace>0&&range<nearestRange) {
+        nearestMover=enemy;
+        nearestRange=range;
+      }
       if(enemy.trail) {
         const lastPoint=enemy.trail.at(-1);
         if(!lastPoint||time-lastPoint.time>=.035) {
@@ -343,6 +352,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
       enemy.fire=def.fire*(kind==='boss'?1-phase*.19:1);
       const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:(kind==='hydrogen'||kind==='sulfur')?3:1;
+      soundEnemy('fire',enemy,range);
       for(let i=0;i<count;i++) {
         const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
         shoot(enemy.x,enemy.y,direction,kind==='cloud'?145:kind==='boss'?225:245,{
@@ -351,6 +361,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
         });
       }
     }
+    if(nearestMover) soundEnemy('move',nearestMover,nearestRange);
   }
   function dropBattery(x,y,life) {
     drops.push({x:clamp(x,18,width-18),y:clamp(y,18,height-18),battery:true,life});
@@ -370,7 +381,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       dropBattery(enemy.x+18,enemy.y,22);
     }
     burst(enemy.x,enemy.y,enemy.def.color,enemy.elite||enemy.kind==='boss'?50:23);
-    audio.play('kill');
+    soundEnemy('destroy',enemy,distance(enemy,player));
   }
   function moveShots(dt) {
     for(let i=shots.length-1;i>=0;i--) {
@@ -420,6 +431,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function finish(success) {
     finished=true;
+    audio.stopMission();
     exposure=null;pendingExposure=null;
     if(success) {
       // The salvage drone retrieves any photons still floating after the last kill.
@@ -464,6 +476,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     last=now;
     if(!paused&&!finished) {
       time+=dt;
+      audio.updateMusic();
       updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
       if(player.battery<=0) finish(false);
       else updateWaves();

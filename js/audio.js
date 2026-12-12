@@ -1,24 +1,206 @@
+const cues={
+  fire:[470,195,.08,.046],
+  pickup:[520,920,.09,.04],
+  hit:[110,58,.15,.13],
+  win:[330,880,.4,.11]
+};
+const enemyVoices={
+  pixel:{pitch:740,wave:'square'},
+  'dark-pixel':{pitch:290,wave:'triangle'},
+  satellite:{pitch:435,wave:'triangle'},
+  dust:{pitch:115,wave:'triangle'},
+  'dust-mote':{pitch:570,wave:'sine'},
+  cloud:{pitch:154,wave:'sine'},
+  tower:{pitch:218,wave:'square'},
+  hydrogen:{pitch:335,wave:'triangle'},
+  oxygen:{pitch:495,wave:'sine'},
+  sulfur:{pitch:258,wave:'triangle'},
+  boss:{pitch:92,wave:'sawtooth'}
+};
+
+// Four measures per sector. Pitches are MIDI note numbers.
+const scores={
+  ursa:{bpm:72,chords:[[45,52,55,60],[41,48,52,57],[48,55,59,64],[43,50,53,57]], melody:[0,2,1,-1,3,-1,2,-1]},
+  orion:{bpm:76,chords:[[40,47,50,55],[43,50,54,57],[38,45,48,53],[45,52,55,59]], melody:[2,-1,3,1,-1,2,0,-1]},
+  taurus:{bpm:80,chords:[[38,45,48,53],[34,41,45,50],[41,48,51,55],[36,43,46,50]], melody:[0,1,-1,2,3,-1,1,-1]}
+};
+const frequency=note=>440*2**((note-69)/12);
+
 export function createAudio(isMuted) {
-  let context;
+  let context, output, effects, music, noiseBuffer;
+  let score, paused=false, step=0, nextNote=0;
+  const lastEnemyCue={move:-Infinity,fire:-Infinity,destroy:-Infinity};
+  const notes=new Set();
+
+  function audible() {
+    return context?.state==='running'&&!paused&&!isMuted();
+  }
+
+  function adjustOutput() {
+    if(!context) return;
+    output.gain.setTargetAtTime(paused||isMuted()?0:.78,context.currentTime,.018);
+  }
+
+  function wake() {
+    if(isMuted()) {
+      adjustOutput();
+      stopNotes();
+      return;
+    }
+    if(!window.AudioContext) return;
+    try {
+      if(!context) {
+        context=new AudioContext();
+        output=context.createGain();
+        output.gain.value=0;
+        effects=context.createGain();
+        music=context.createGain();
+        music.gain.value=.56;
+        const limiter=context.createDynamicsCompressor();
+        effects.connect(output);music.connect(output);
+        output.connect(limiter).connect(context.destination);
+      }
+      adjustOutput();
+      if(context.state!=='running') context.resume().catch(()=>{});
+    } catch { /* Audio is optional. */ }
+  }
+
+  function panVoice(node,destination,pan) {
+    if(!pan||!context.createStereoPanner) {
+      node.connect(destination);
+      return;
+    }
+    const panner=context.createStereoPanner();
+    panner.pan.value=Math.max(-1,Math.min(1,pan));
+    node.connect(panner).connect(destination);
+  }
+
+  function tone({from,to=from,length,volume,wave='sine',at=context.currentTime,attack=.012,pan=0,background=false}) {
+    const oscillator=context.createOscillator(), envelope=context.createGain();
+    oscillator.type=wave;
+    oscillator.frequency.setValueAtTime(from,at);
+    oscillator.frequency.exponentialRampToValueAtTime(to,at+length);
+    envelope.gain.setValueAtTime(.0001,at);
+    envelope.gain.exponentialRampToValueAtTime(volume,at+Math.min(length*.5,attack));
+    envelope.gain.exponentialRampToValueAtTime(.0001,at+length);
+    oscillator.connect(envelope);
+    panVoice(envelope,background?music:effects,pan);
+    if(background) {
+      const note={oscillator,envelope};
+      notes.add(note);
+      oscillator.onended=()=>notes.delete(note);
+    }
+    oscillator.start(at);
+    oscillator.stop(at+length+.01);
+  }
+
+  function noise(length,volume,cutoff,pan) {
+    if(!noiseBuffer) {
+      noiseBuffer=context.createBuffer(1,Math.ceil(context.sampleRate*.5),context.sampleRate);
+      const samples=noiseBuffer.getChannelData(0);
+      let seed=547;
+      for(let i=0;i<samples.length;i++) {
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        samples[i]=seed/2147483648-1;
+      }
+    }
+    const source=context.createBufferSource(), filter=context.createBiquadFilter(), envelope=context.createGain();
+    const at=context.currentTime;
+    source.buffer=noiseBuffer;
+    filter.type='lowpass';filter.frequency.value=cutoff;
+    envelope.gain.setValueAtTime(volume,at);
+    envelope.gain.exponentialRampToValueAtTime(.0001,at+length);
+    source.connect(filter).connect(envelope);
+    panVoice(envelope,effects,pan);
+    source.start(at);
+    source.stop(at+length);
+  }
+
+  function stopNotes() {
+    nextNote=0;
+    for(const {oscillator,envelope} of notes) {
+      const at=context.currentTime;
+      envelope.gain.cancelScheduledValues(at);
+      envelope.gain.setTargetAtTime(.0001,at,.01);
+      oscillator.stop(at+.035);
+    }
+    notes.clear();
+  }
+
+  function updateMusic() {
+    if(!score||!audible()) return;
+    const now=context.currentTime;
+    const interval=30/score.bpm;
+    if(nextNote<now) nextNote=now+.018;
+    while(nextNote<now+.14) {
+      const beat=step%8;
+      const chord=score.chords[Math.floor(step/8)%score.chords.length];
+      if(beat===0) {
+        for(const note of chord.slice(1)) {
+          tone({from:frequency(note),length:interval*7.9,volume:.032,wave:'sine',at:nextNote,attack:.48,background:true});
+        }
+      }
+      if(beat===0||beat===4) {
+        tone({from:frequency(chord[0]-12),length:interval*3.1,volume:.047,wave:'triangle',at:nextNote,attack:.07,background:true});
+      }
+      const note=score.melody[beat];
+      if(note>=0) {
+        tone({from:frequency(chord[note]+12),length:interval*1.7,volume:.037,wave:'sine',
+          at:nextNote,attack:.035,pan:beat%2?.28:-.24,background:true});
+      }
+      nextNote+=interval;
+      step++;
+    }
+  }
+
+  function enemy(cue,kind,range,pan) {
+    if(!audible()||(cue==='move'&&range>395)) return;
+    const at=context.currentTime;
+    const interval=cue==='move'?.34:cue==='fire'?.085:.055;
+    if(at-lastEnemyCue[cue]<interval) return;
+    lastEnemyCue[cue]=at;
+    const {pitch,wave}=enemyVoices[kind]??enemyVoices.pixel;
+    const near=1/(1+range/285);
+    if(cue==='move') {
+      tone({from:pitch*.72,to:pitch,length:.18,volume:.039*near,wave,attack:.055,pan});
+    } else if(cue==='fire') {
+      tone({from:pitch*1.7,to:pitch*.76,length:kind==='boss'?.27:.13,volume:.094*near,wave,pan});
+      if(kind==='boss') tone({from:pitch*.75,to:pitch*.42,length:.3,volume:.09*near,wave:'triangle',pan});
+    } else {
+      const large=kind==='boss';
+      tone({from:pitch*.76,to:pitch*.16,length:large?.42:.19,volume:(large?.16:.105)*near,wave:'triangle',pan});
+      noise(large?.46:.14,(large?.18:.12)*near,pitch*5,pan);
+    }
+  }
+
   return {
-    wake() {
-      if (isMuted() || !window.AudioContext) return;
-      try { context ??= new AudioContext(); context.resume().catch(() => {}); } catch { /* Audio is optional. */ }
+    wake,
+    enemy,
+    updateMusic,
+    beginMission(regionId) {
+      stopNotes();
+      score=scores[regionId];
+      step=0;
+      paused=false;
+      wake();
+    },
+    stopMission() {
+      score=null;
+      paused=false;
+      stopNotes();
+      adjustOutput();
+    },
+    setPaused(value) {
+      paused=value;
+      if(paused) {
+        stopNotes();
+        adjustOutput();
+      } else wake();
     },
     play(cue) {
-      if (isMuted() || !context || context.state !== 'running') return;
-      const tones = {fire:[470,195,.08,.046], kill:[155,45,.18,.11], pickup:[520,920,.09,.04], hit:[110,58,.15,.13], win:[330,880,.4,.11]};
-      const [from,to,length,volume] = tones[cue];
-      const time = context.currentTime;
-      const oscillator = context.createOscillator(), gain = context.createGain();
-      oscillator.type = cue === 'kill' ? 'triangle' : 'sine';
-      oscillator.frequency.setValueAtTime(from,time);
-      oscillator.frequency.exponentialRampToValueAtTime(to,time+length);
-      gain.gain.setValueAtTime(volume,time);
-      gain.gain.exponentialRampToValueAtTime(.001,time+length);
-      oscillator.connect(gain).connect(context.destination);
-      oscillator.start(time);
-      oscillator.stop(time+length);
+      if(!audible()) return;
+      const [from,to,length,volume]=cues[cue];
+      tone({from,to,length,volume});
     }
   };
 }

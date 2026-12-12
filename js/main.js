@@ -37,6 +37,7 @@ function header() {
 }
 function navigate(destination) {
   game?.dispose();game=null;
+  audio.stopMission();
   flightView?.dispose();flightView=null;
   screen=destination;
   document.body.classList.toggle('combat-mode',screen==='combat');
@@ -69,7 +70,7 @@ function updatePlayers(action,value) {
 function launch(region) {
   if(!region||!unlocked(region,state)||!canFly(currentRig(state).loadout)) return;
   mission=region;selected=region.id;
-  navigate('combat');audio.wake();
+  navigate('combat');audio.beginMission(region.id);
   const view=renderCombat(main,region,state);
   flightView=view;
   game=createGame(view.canvas,region,currentRig(state).loadout,audio,{

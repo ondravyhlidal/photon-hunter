@@ -84,3 +84,7 @@ Dust Motes appear in Ursa Major. Flat Calibration provides a 24-point shield aga
 ### Field interruptions
 
 Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. Each interruption is shown in the flight messages below the field.
+
+### Audio
+
+Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. The sound toggle controls music and effects together, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
