@@ -430,8 +430,6 @@ export function renderCombat(main,region,state) {
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
-        <div class="touch-area touch-move" data-flight-pad="move" role="group" aria-label="Slide up to slew toward aim, down to slew away, or sideways to dither"><span class="touch-knob"></span><span class="touch-label">↑ TOWARD · ↓ AWAY · ↔ DITHER</span></div>
-        <div class="touch-area touch-turn" data-flight-pad="aim" role="group" aria-label="Hold to expose, slide vertically to align, release to shoot"><span class="touch-label">SLIDE TO ALIGN · HOLD TO EXPOSE · RELEASE TO SHOOT</span></div>
         <div class="arena-meter arena-battery">
           <progress id="battery-bar" aria-label="Player battery charge" value="1"></progress>
           <span id="battery-percent" aria-hidden="true">100%</span>
@@ -450,15 +448,19 @@ export function renderCombat(main,region,state) {
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
-    <aside class="touch-tools" aria-label="Flight controls">
-      <button type="button" class="secondary" data-touch-action="controls" aria-pressed="false">Guides</button>
-      ${byId[loadout.mounts].auto?'<button type="button" class="secondary" data-touch-action="goto">GoTo</button>':''}
-      ${loadout.accessories.includes('guide')?'<button type="button" class="secondary" data-touch-action="guide">Guiding</button>':''}
-      <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'Sound off':'Sound on'}</button>
-      <button class="secondary" data-action="pause">Pause</button>
+    <aside class="touch-rail touch-left" aria-label="Movement and flight controls">
+      <div class="touch-tools">
+        ${byId[loadout.mounts].auto?'<button type="button" class="secondary" data-touch-action="goto">GoTo</button>':''}
+        ${loadout.accessories.includes('guide')?'<button type="button" class="secondary" data-touch-action="guide">Guiding</button>':''}
+        <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'Sound off':'Sound on'}</button>
+        <button class="secondary" data-action="pause">Pause</button>
+      </div>
+      <div class="touch-stick"><div class="touch-pad" data-flight-pad="move" role="group" aria-label="Movement thumbstick"><span class="touch-knob"></span></div><span>MOVE</span></div>
     </aside>
-    <aside class="touch-filter-rail" aria-label="Filter controls">
-      ${wheel?`<div class="touch-filters" aria-label="Filter slots">${wheelFilters(loadout).map((filter,index)=>`<button type="button" class="secondary" data-flight-filter="${index}" data-wheel-position="${index}" aria-label="Filter slot ${index+1}${filter?', '+filter.name:''}"${filter?'':' disabled'}>${index+1}</button>`).join('')}</div>`:''}
+    <aside class="touch-rail touch-right" aria-label="Aiming and filter controls">
+      ${wheel?`<div class="touch-wheel" aria-label="Filter wheel"><span>FILTER WHEEL</span>
+        <div class="touch-filters">${wheelFilters(loadout).map((filter,index)=>`<button type="button" class="secondary" data-flight-filter="${index}" data-wheel-position="${index}" aria-label="Filter slot ${index+1}${filter?', '+filter.name:''}"${filter?'':' disabled'}>${index+1}</button>`).join('')}</div></div>`:''}
+      <div class="touch-stick"><div class="touch-pad" data-flight-pad="aim" role="group" aria-label="Hold to expose, drag to aim, release to shoot"><span class="touch-knob"></span></div><span>AIM / SHOOT</span></div>
     </aside>
     <div class="rotate-flight"><h2>Rotate to landscape</h2><p>The mission waits while your phone is upright.</p>
       <button class="secondary" data-screen="campaign">Sky Atlas</button></div>

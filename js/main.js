@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=14';
 import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=15';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=22';
+import {createGame} from './game.js?v=23';
 import {openGuide} from './guide.js?v=15';
 import {renderPlayers} from './players.js?v=15';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=15';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=22';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=23';
 
 let state=load();
 const main=document.querySelector('#main');

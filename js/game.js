@@ -200,48 +200,43 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   const resetPads=[];
   if(touchControls) {
     const {root,move,aim}=touchControls;
-    const knob=move.querySelector('.touch-knob');
-    resetPads.push(bindTouch(move,{
-      start(contact) {
-        const rect=move.getBoundingClientRect();
-        knob.style.left=`${contact.x-rect.left}px`;
-        knob.style.top=`${contact.y-rect.top}px`;
-        move.classList.add('engaged');
-      },
-      move(event,contact) {
-        const dx=event.clientX-contact.x,dy=event.clientY-contact.y;
-        const range=Math.hypot(dx,dy),radius=44;
-        const magnitude=clamp((range-4)/(radius-4),0,1);
-        input.touchX=dx/(range||1)*magnitude;
-        input.touchY=dy/(range||1)*magnitude;
-        knob.style.transform=`translate(calc(-50% + ${input.touchX*radius}px),calc(-50% + ${input.touchY*radius}px))`;
-      },
-      clear() {
-        input.touchX=0;input.touchY=0;
-        move.classList.remove('engaged');
-        knob.style.transform='';
+    function bindStick(pad,update,start,release,clear) {
+      const knob=pad.querySelector('.touch-knob');
+      let centerX,centerY,radius;
+      function steer(point) {
+        const dx=point.x-centerX,dy=point.y-centerY;
+        const range=Math.hypot(dx,dy), visual=Math.min(1,radius/(range||1));
+        const strength=clamp((range/radius-.14)/.86,0,1);
+        knob.style.transform=`translate(${dx*visual}px,${dy*visual}px)`;
+        update(dx/(range||1)*strength,dy/(range||1)*strength);
       }
-    }));
-    resetPads.push(bindTouch(aim,{
-      start:({id})=>beginExposure(id),
-      move(event,contact) {
-        const delta=event.clientY-contact.y;
-        contact.y=event.clientY;
-        if(!delta||fault?.blocksMount) return;
+      return bindTouch(pad,{
+        start(contact) {
+          const rect=pad.getBoundingClientRect();
+          centerX=rect.left+rect.width/2;centerY=rect.top+rect.height/2;
+          radius=Math.min(rect.width,rect.height)*.32;
+          steer(contact);
+          start?.(contact.id);
+        },
+        move:event=>steer({x:event.clientX,y:event.clientY}),
+        release,
+        clear(id) {
+          knob.style.transform='';
+          update(0,0);
+          clear?.(id);
+        }
+      });
+    }
+    resetPads.push(bindStick(move,(x,y)=>{input.touchX=x;input.touchY=y;}));
+    resetPads.push(bindStick(aim,(x,y)=>{
+      if((x||y)&&!fault?.blocksMount) {
         target=null;
-        const angle=(input.aimAngle??player.angle)+delta*.030;
-        input.aimAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
-      },
-      release:queueExposure,
-      clear:cancelExposure
-    }));
+        input.aimAngle=Math.atan2(y,x);
+      }
+    },beginExposure,queueExposure,cancelExposure));
     listen(root,'click',event=>{
       const button=event.target.closest('button');
       const action=button?.dataset;
-      if(action?.touchAction==='controls') {
-        const visible=root.classList.toggle('show-touch-guides');
-        button.setAttribute('aria-pressed',String(visible));
-      }
       if(flightStopped()) return;
       if(action?.touchAction==='guide') toggleGuiding();
       if(action?.touchAction==='goto') toggleTarget();
@@ -382,8 +377,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   function movePlayer(dt) {
     const pressed=(a,b)=>Number(!fault?.blocksMount&&(input.keys.has(a)||input.keys.has(b)));
     const thumbMoving=!fault?.blocksMount&&(input.touchX||input.touchY);
-    const forward=thumbMoving?-input.touchY:pressed('w','arrowup')-pressed('s','arrowdown');
-    const dither=thumbMoving?input.touchX:pressed('d','arrowright')-pressed('a','arrowleft');
+    const forward=pressed('w','arrowup')-pressed('s','arrowdown');
+    const dither=pressed('d','arrowright')-pressed('a','arrowleft');
     if(target?.hp<=0) target=null;
     if(target&&cloudBlocksSight(player,target)) {
       target=null;
@@ -392,8 +387,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     const aim=target??input.pointer;
     const bearing=!target&&input.aimAngle!==null?input.aimAngle:distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
     const scale=speed/Math.max(1,Math.hypot(forward,dither));
-    const vx=(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
-    const vy=(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
+    const vx=thumbMoving?input.touchX*speed:(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
+    const vy=thumbMoving?input.touchY*speed:(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
     const acceleration=mount.acceleration*dt/(1+mass*.06);
     const changeX=vx-player.vx, changeY=vy-player.vy;
     const change=Math.hypot(changeX,changeY);
@@ -412,7 +407,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     const aligning=fault?.kind==='flip'||Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
-    if(moving&&forward) motion='Slewing';
+    if(moving&&(forward||thumbMoving)) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
     player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
