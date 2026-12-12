@@ -1,7 +1,7 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js?v=8';
-import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=14';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=14';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=15';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=15';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));

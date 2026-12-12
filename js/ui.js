@@ -1,49 +1,153 @@
-import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=14';
+import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=15';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=14';
-import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=14';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=15';
+import {paintCampaignMap,paintSky} from './art.js?v=15';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
-import {constellations} from './constellations.js?v=14';
+import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
-const coordinates={ursa:'12h 13m · +56°',orion:'05h 35m · −01°',taurus:'04h 36m · +16°',cygnus:'20h 22m · +40°',cassiopeia:'00h 57m · +61°',scorpius:'16h 29m · −26°'};
 const status = (region,state) => sectorCleared(region,state)?'Conquered':region.missions.some(mission=>unlocked(mission,state))?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
-  const ready=canFly(currentRig(state).loadout);
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Earn XP in flight. Defeat distinct bosses to unlock missions and levels.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
-    `<section class="map" aria-label="Campaign star map">
-      <canvas class="map-sky" width="1200" height="460" aria-hidden="true"></canvas>
-      ${regions.map(region=>`<canvas class="sector-chart" width="312" height="230" data-chart="${region.id}" style="left:${region.x}%;top:calc(${region.y}% - 24px)" role="img" aria-label="${constellations[region.id].name}"></canvas>`).join('')}
-      <span class="map-label"><i class="signal"></i> EQUATORIAL CHARTS</span>
-      <span class="atlas-ticks atlas-ticks-x" aria-hidden="true"></span><span class="atlas-ticks atlas-ticks-y" aria-hidden="true"></span>
-      ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${status(region,state)==='Locked'?'locked':''}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong><small class="atlas-coordinate">${coordinates[region.id]}</small></button>`).join('')}
-      <span class="map-scale">NORTH UP · EAST LEFT <span>✦ J2000</span></span>
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll to zoom, and select a constellation for its missions.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
+    `<section class="atlas-panel" aria-label="Campaign star map">
+      <div class="atlas-toolbar">
+        <span>North celestial pole · Rim −60° declination</span>
+        <div class="atlas-controls" aria-label="Chart zoom">
+          <button type="button" class="secondary" data-chart-zoom="out" aria-label="Zoom out">−</button>
+          <button type="button" class="secondary" data-chart-zoom="in" aria-label="Zoom in">+</button>
+          <button type="button" class="secondary" data-chart-zoom="reset">Reset view</button>
+        </div>
+      </div>
+      <div class="atlas-viewport" tabindex="0" role="group" aria-label="Star chart. Arrow keys pan, plus and minus zoom, zero resets.">
+        <div class="atlas-disk">
+          <canvas width="1400" height="1400" aria-hidden="true"></canvas>
+          ${regions.map(region=>{
+            const [ra,dec]=constellations[region.id].stars[chartAnchors[region.id]];
+            const {x,y}=projectSkyDisk(ra,dec);
+            return `<button type="button" class="atlas-target ${region.id===selected?'selected':''}" style="--target-color:${region.color};left:${x*100}%;top:${y*100}%" data-region="${region.id}" aria-haspopup="dialog" aria-label="${region.name}, ${status(region,state)}">
+              <span class="atlas-target-symbol" aria-hidden="true">${region.symbol}</span>
+              <span class="atlas-target-label" aria-hidden="true">${region.name}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
     </section>
-    <div class="section-head"><h2>Mission sectors</h2>
+    <div class="section-head">
       <div class="game-difficulty" role="group" aria-labelledby="system-config-label"><span id="system-config-label">System Configuration</span><label for="game-bortle">Game difficulty</label>
         <select id="game-bortle" aria-describedby="bortle-scope">
           ${bortleLevels.map(level=>`<option value="${level}" ${level===bortleLevel(state.bortle)?'selected':''}>Bortle ${level}${level===1?' · Easiest':level===9?' · Hardest':''}</option>`).join('')}
         </select>
         <span id="bortle-scope">Applies to all sectors</span>
       </div>
-    </div>
-    <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
-      <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status" data-region-status="${status(region,state).toLowerCase()}">${status(region,state)}</span></div>
+    </div>`;
+  const viewport=main.querySelector('.atlas-viewport');
+  paintCampaignMap(viewport.querySelector('canvas'),regions);
+  bindAtlasNavigation(viewport,main.querySelector('.atlas-controls'));
+  viewport.addEventListener('click',event=>{
+    const button=event.target.closest('[data-region]');
+    if(button) openSectorMissions(main,state,regions.find(region=>region.id===button.dataset.region));
+  });
+}
+
+function bindAtlasNavigation(viewport,controls) {
+  const disk=viewport.querySelector('.atlas-disk');
+  let scale=1,x=0,y=0,drag=null,suppressClick=false;
+  function paint() {
+    const limit=viewport.clientWidth*(.18+(scale-1)/2);
+    x=Math.max(-limit,Math.min(limit,x));
+    y=Math.max(-limit,Math.min(limit,y));
+    disk.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
+    disk.style.setProperty('--pin-scale',1/scale);
+  }
+  function zoom(factor,anchorX=0,anchorY=0) {
+    const next=Math.max(1,Math.min(4,scale*factor)), ratio=next/scale;
+    x=anchorX+(x-anchorX)*ratio;
+    y=anchorY+(y-anchorY)*ratio;
+    scale=next;
+    paint();
+  }
+  function reset() {scale=1;x=0;y=0;paint();}
+  controls.addEventListener('click',event=>{
+    const action=event.target.closest('[data-chart-zoom]')?.dataset.chartZoom;
+    if(action==='reset') reset();
+    if(action==='in'||action==='out') zoom(action==='in'?1.3:1/1.3);
+  });
+  viewport.addEventListener('wheel',event=>{
+    event.preventDefault();
+    const rect=viewport.getBoundingClientRect();
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?rect.height:1);
+    zoom(Math.exp(-delta*.0018),event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2);
+  },{passive:false});
+  viewport.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary) return;
+    suppressClick=false;
+    drag={id:event.pointerId,startX:event.clientX,startY:event.clientY,x,y};
+  });
+  viewport.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId) return;
+    const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+    if(!suppressClick&&Math.hypot(dx,dy)<5) return;
+    if(!suppressClick) viewport.setPointerCapture(event.pointerId);
+    suppressClick=true;
+    viewport.classList.add('dragging');
+    x=drag.x+dx;y=drag.y+dy;
+    paint();
+  });
+  function stopDrag(event) {
+    if(drag?.id!==event.pointerId) return;
+    drag=null;
+    viewport.classList.remove('dragging');
+  }
+  viewport.addEventListener('pointerup',stopDrag);
+  viewport.addEventListener('pointercancel',stopDrag);
+  viewport.addEventListener('lostpointercapture',stopDrag);
+  viewport.addEventListener('pointerleave',event=>{
+    if(!viewport.hasPointerCapture(event.pointerId)) stopDrag(event);
+  });
+  viewport.addEventListener('click',event=>{
+    if(!suppressClick||event.detail===0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    suppressClick=false;
+  },true);
+  viewport.addEventListener('keydown',event=>{
+    const directions={ArrowLeft:[-32,0],ArrowRight:[32,0],ArrowUp:[0,-32],ArrowDown:[0,32]};
+    if(event.key in directions) {
+      const [dx,dy]=directions[event.key];
+      x+=dx;y+=dy;paint();
+    } else if(event.key==='+'||event.key==='=') zoom(1.3);
+    else if(event.key==='-') zoom(1/1.3);
+    else if(event.key==='0') reset();
+    else return;
+    event.preventDefault();
+  });
+}
+
+function openSectorMissions(main,state,region) {
+  const ready=canFly(currentRig(state).loadout);
+  const dialog=document.createElement('dialog');
+  dialog.className='field-guide sector-dialog';
+  dialog.setAttribute('aria-labelledby','sector-title');
+  dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${region.difficulty} · ${status(region,state)}</div>
+      <h2 id="sector-title">${region.name}</h2></div>
+      <form method="dialog"><button class="secondary" autofocus>Close</button></form></header>
+    <div class="guide-body">
       <p>${region.description}</p>
       <ol class="sector-missions">${region.missions.map(mission=>{
         const available=unlocked(mission,state),cleared=state.clearedMissions.includes(mission.id);
         return `<li><strong>${mission.mission}</strong><small>${mission.boss.name}</small>
           <div class="region-actions">
             <button class="secondary" data-guide="${mission.id}" aria-haspopup="dialog" aria-label="Field guide for ${mission.mission}">Field guide</button>
-            ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
+            ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${available&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
           </div></li>`;
       }).join('')}</ol>
-    </article>`).join('')}</div>`+controls;
-  paintCampaignMap(main.querySelector('.map-sky'),regions);
-  for(const region of regions) paintConstellation(main.querySelector(`[data-chart="${region.id}"]`),region.id,region.color);
+    </div>`;
+  main.append(dialog);
+  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+  dialog.showModal();
 }
 
 export function renderHome(main) {

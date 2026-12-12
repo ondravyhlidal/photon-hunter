@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=14';
-import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=14';
+import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=15';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=14';
-import {openGuide} from './guide.js?v=14';
-import {renderPlayers} from './players.js?v=14';
-import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=14';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=14';
+import {createGame} from './game.js?v=15';
+import {openGuide} from './guide.js?v=15';
+import {renderPlayers} from './players.js?v=15';
+import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=15';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=15';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -129,7 +129,7 @@ main.addEventListener('change',event=>{
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(!button) return;
-  const {screen:destination,category:tab,item,region,launch:missionId,guide,action}=button.dataset;
+  const {screen:destination,category:tab,item,launch:missionId,guide,action}=button.dataset;
   if(button===mute||action==='mute-flight') {
     state.mute=!state.mute;
     save();header();
@@ -141,10 +141,6 @@ document.addEventListener('click',event=>{
     return;
   }
   if(destination) {notice='';navigate(destination);return;}
-  if(region) {
-    selected=region;navigate('campaign');
-    main.querySelector(`[data-region="${selected}"]`).focus({preventScroll:true});
-  }
   if(guide) openGuide(main,missions.find(entry=>entry.id===guide));
   if(missionId) launch(missions.find(entry=>entry.id===missionId));
   if(tab) {

@@ -1,4 +1,4 @@
-import {constellations,projectStars} from './constellations.js?v=14';
+import {chartRim,constellations,projectSkyDisk} from './constellations.js?v=15';
 
 const skyThemes={
   atlas:{seed:4818,stars:930,base:[7,12,28],low:[69,155,218],high:[184,82,268],shape:(u,v,cloud)=>{
@@ -112,41 +112,49 @@ export function paintDriftingCloud(seed) {
 }
 
 export function paintCampaignMap(canvas,regions) {
+  const size=canvas.width, center=size/2, rim=size*chartRim;
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  ctx.beginPath();ctx.arc(center,center,rim,0,Math.PI*2);ctx.clip();
   paintSky(canvas);
-  const {width:w,height:h}=canvas;
-  const ctx=canvas.getContext('2d');
-  ctx.strokeStyle='#8296c021';ctx.lineWidth=1;
-  for(let x=w/20;x<w;x+=w/20) {ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
-  for(let y=h/10;y<h;y+=h/10) {ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
-  ctx.strokeStyle='#9bbcee44';ctx.setLineDash([4,7]);ctx.beginPath();
-  regions.forEach((region,index)=>{
-    const x=w*region.x/100,y=h*region.y/100;
-    if(index) ctx.lineTo(x,y);
-    else ctx.moveTo(x,y);
-  });
-  ctx.stroke();ctx.setLineDash([]);
-}
-
-export function paintConstellation(canvas,id,color) {
-  const {width,height}=canvas;
-  const ctx=canvas.getContext('2d');
-  const constellation=constellations[id];
-  const points=projectStars(constellation,width,height,22);
-  ctx.strokeStyle=color+'ad';
-  ctx.lineWidth=2;
-  for(const path of constellation.lines) {
-    ctx.beginPath();
-    path.forEach((name,index)=>{
-      const {x,y}=points[name];
-      if(index) ctx.lineTo(x,y);
-      else ctx.moveTo(x,y);
-    });
-    ctx.stroke();
+  ctx.strokeStyle='#8da6d445';ctx.lineWidth=1.5;
+  for(let dec=60;dec>=-60;dec-=30) {
+    ctx.beginPath();ctx.arc(center,center,(90-dec)/150*rim,0,Math.PI*2);ctx.stroke();
   }
-  for(const [name,{x,y,magnitude}] of Object.entries(points)) {
-    const size=Math.max(2.1,7-magnitude*1.1);
-    star(ctx,x,y,size,['Aldebaran','Betelgeuse','Antares'].includes(name)?'#ffbd91':color);
+  ctx.beginPath();
+  for(let hour=0;hour<24;hour+=2) {
+    const {x,y}=projectSkyDisk(hour*15,-60);
+    ctx.moveTo(center,center);ctx.lineTo(x*size,y*size);
   }
+  ctx.stroke();
+  for(const {id,color} of regions) {
+    const chart=constellations[id];
+    const points=Object.fromEntries(Object.entries(chart.stars).map(([name,[ra,dec,magnitude]])=>
+      [name,{...projectSkyDisk(ra,dec),magnitude}]));
+    ctx.strokeStyle=color+'b3';
+    ctx.lineWidth=2.8;
+    for(const path of chart.lines) {
+      ctx.beginPath();
+      path.forEach((name,index)=>{
+        const {x,y}=points[name];
+        if(index) ctx.lineTo(x*size,y*size);
+        else ctx.moveTo(x*size,y*size);
+      });
+      ctx.stroke();
+    }
+    for(const {x,y,magnitude} of Object.values(points)) {
+      star(ctx,x*size,y*size,Math.max(3,10-magnitude*1.35),color);
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle='#799bbb';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(center,center,rim,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#bad0e4';ctx.font='24px monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let hour=0;hour<24;hour+=2) {
+    const {x,y}=projectSkyDisk(hour*15,-66);
+    ctx.fillText(`${hour}h`,x*size,y*size);
+  }
+  ctx.fillText('NCP',center,center-18);
 }
 
 function star(ctx,x,y,size,color) {

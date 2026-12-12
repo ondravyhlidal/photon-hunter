@@ -38,7 +38,7 @@ Earn experience by defeating enemies and completing missions. Spend photons in t
 - `js/equipment.js`, `js/enemies.js` and `js/campaign.js` define equipment, opponents and missions.
 - `js/ui.js` renders screens and applies equipment changes.
 - `js/storage.js` manages local progress and level thresholds.
-- `js/art.js` generates the sector backdrops and vector sprites. `js/constellations.js` projects J2000 star coordinates into north-up, east-left charts of all six constellations. `js/audio.js` synthesizes sound effects using Web Audio.
+- `js/art.js` generates the sector backdrops and vector sprites. `js/constellations.js` projects J2000 star coordinates into a circular chart centered on the north celestial pole. `js/audio.js` synthesizes sound effects using Web Audio.
 - `js/main.js` wires the screens, saved state and combat together.
 
 ## Scope and known issues
@@ -56,6 +56,8 @@ In Engineering Deck → Filters, select one fixed filter for the whole mission o
 Use Observer Registry to create or switch profiles. Each profile saves its own photons, experience, sectors, equipment, and rigs in this browser. An existing single-player save becomes Player 1. Restart progress keeps the player name and sound setting and returns that profile to level 1 with starter gear. Removing a player deletes that profile, and removing the last profile opens a fresh Player 1.
 
 Hα/OIII and SII/OIII dual narrowband filters cover two shield types apiece. Single-band filters deal more damage to their one matching shield type.
+
+Drag the Sky Atlas disk to pan, scroll over a point to zoom in or out, or use the zoom buttons. Select a constellation marker to open its mission list and field guides. The chart uses J2000 coordinates, with the north celestial pole at its center and −60° declination at the rim.
 
 Sky Atlas has a game-wide Bortle difficulty setting from 1 (easiest) to 9 (hardest). It scales enemy health and damage in every sector, with a steeper climb above Bortle 5. Mobile enemies can dodge incoming exposures, and more enemy types gain this ability at higher settings. Bortle 5 is the default, and the setting is saved per player. Constellations keep their Beginner, Medium, and Hard labels and their own enemy lineups. The flight screen fits a bordered 5:3 arena into the game window, with a fixed-layout telemetry banner above the field and controls below it, aligned to the arena frame. Unfitted equipment leaves blank spaces in the banner. Translucent vertical meters inside the field show player battery on the left and, during a boss encounter, boss battery on the right. The canvas renders at the display’s pixel density. Enemy group intervals vary within each wave, with shorter gaps when the field is clear. Projectile color follows the selected filter. Refractors show a bright core and diffraction ring, the Newtonian adds spider-vane spikes, and the SCT shows the donut of an obstructed pupil.
 

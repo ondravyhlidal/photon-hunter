@@ -55,24 +55,13 @@ export const constellations = {
   }
 };
 
-export function projectStars(constellation,width,height,padding=18) {
-  const values=Object.values(constellation.stars);
-  const average=column=>values.reduce((sum,star)=>sum+star[column],0)/values.length;
-  const radians=Math.PI/180;
-  const centerRA=average(0)*radians, centerDec=average(1)*radians;
-  const projected=Object.entries(constellation.stars).map(([name,[ra,dec,magnitude]])=>{
-    const delta=ra*radians-centerRA, latitude=dec*radians;
-    const denominator=Math.sin(centerDec)*Math.sin(latitude)+Math.cos(centerDec)*Math.cos(latitude)*Math.cos(delta);
-    const east=Math.cos(latitude)*Math.sin(delta)/denominator;
-    const north=(Math.cos(centerDec)*Math.sin(latitude)-Math.sin(centerDec)*Math.cos(latitude)*Math.cos(delta))/denominator;
-    return {name,x:-east,y:-north,magnitude};
-  });
-  const xs=projected.map(star=>star.x), ys=projected.map(star=>star.y);
-  const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
-  const scale=Math.min((width-2*padding)/(right-left),(height-2*padding)/(bottom-top));
-  return Object.fromEntries(projected.map(({name,x,y,magnitude})=>[name,{
-    x:width/2+(x-(left+right)/2)*scale,
-    y:height/2+(y-(top+bottom)/2)*scale,
-    magnitude
-  }]));
+// North celestial pole at the center, with equal radial steps in declination.
+export const chartAnchors={
+  ursa:'Megrez',orion:'Alnilam',taurus:'Aldebaran',cygnus:'Sadr',cassiopeia:'Gamma',scorpius:'Antares'
+};
+export const chartRim=0.46;
+export function projectSkyDisk(ra,dec) {
+  const angle=ra*Math.PI/180;
+  const radius=(90-dec)/150*chartRim;
+  return {x:.5-Math.sin(angle)*radius,y:.5-Math.cos(angle)*radius};
 }
