@@ -15,7 +15,7 @@ const flipTime=.85;
 const faultTypes=[
   {kind:'flip',duration:1.15,blocksMount:true,blocksExposure:true,notice:'Meridian flip · Rotating 180°',cleared:'Meridian flip complete'},
   {kind:'mount-usb',duration:2.2,blocksMount:true,notice:'Mount USB disconnected · Steering offline',cleared:'Mount USB reconnected'},
-  {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Loose photons lost',cleared:'Camera USB reconnected'}
+  {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Shooting offline · Loose photons lost',cleared:'Camera USB reconnected'}
 ];
 
 export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
@@ -598,7 +598,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
     callbacks.hud({battery:clamp(player.battery,0,maximum),maximum,shields:shieldStates,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
-      toast:fault?.notice??(time<toastUntil?toast:''),time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
+      faultKind:fault?.kind,toast:fault?.notice??(time<toastUntil?toast:''),time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
       queued:pendingExposure!==null,guiding,guideInstalled});
     draw();
     raf=requestAnimationFrame(frame);

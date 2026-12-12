@@ -202,6 +202,12 @@ function flightWheel(loadout) {
   </aside>`;
 }
 
+const usbWarnings=[
+  {kind:'mount-usb', title:'Mount USB disconnected', detail:'Steering offline',
+    icon:'<path d="m5 7 11 4 2-5L7 2ZM11 9v5m0 0-5 7m5-7 5 7"/>'},
+  {kind:'camera-usb', title:'Camera USB disconnected', detail:'Shooting offline · Loose photons lost',
+    icon:'<path d="M17 11V7h-3l-2-3H7L5 7H2v11h10"/><circle cx="9.5" cy="12" r="2.5"/>'}
+];
 export function renderCombat(main,region,state) {
   const {loadout}=currentRig(state);
   const weapon=byId[loadout.weapons];
@@ -248,6 +254,11 @@ export function renderCombat(main,region,state) {
           <progress aria-label="Boss battery"></progress>
           <span></span>
         </div>
+        ${usbWarnings.map(({kind,title,detail,icon})=>`
+          <div class="usb-warning" data-usb-fault="${kind}" aria-hidden="true" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}<path d="m18 15 5 5m0-5-5 5"/></svg>
+            <div><strong>${title}</strong><span>${detail}</span></div>
+          </div>`).join('')}
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
@@ -265,6 +276,7 @@ export function renderCombat(main,region,state) {
     progress:main.querySelector(`#${shield.meter}-meter`)
   }));
   const boss=main.querySelector('.arena-boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
+  const usbAlerts=main.querySelectorAll('[data-usb-fault]');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   let shownPosition;
@@ -299,6 +311,7 @@ export function renderCombat(main,region,state) {
     text(refs.wave,`${frame.wave} / ${region.waves.length}`);
     text(refs['flight-time'],formatTime(frame.time));
     text(refs['combat-toast'],frame.toast);
+    for(const alert of usbAlerts) alert.hidden=alert.dataset.usbFault!==frame.faultKind;
     boss.hidden=!frame.boss;
     if(frame.boss) {
       text(bossName,`${region.boss.name} · ${Math.ceil(frame.boss.hp/frame.boss.maxHp*100)}%`);
@@ -312,6 +325,7 @@ export function renderCombat(main,region,state) {
     else pauseButton.focus({preventScroll:true});
   }
   function results(success,stats,animate) {
+    for(const alert of usbAlerts) alert.hidden=true;
     boss.hidden=true;
     text(refs['battery-label'],'BATTERY');
     refs['exposure-meter'].value=0;
