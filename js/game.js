@@ -1,7 +1,7 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js?v=4';
 import {bortleLevel,defaultBortle} from './campaign.js?v=4';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=6';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -74,7 +74,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const fromLeft=Math.random()<.5;
       weather={x:fromLeft?-rx:width+rx,
         y:clamp(player.y+randomInterval(-130,130),ry,height-ry),
-        rx,ry,vx:randomInterval(100,135)*(fromLeft?1:-1)};
+        rx,ry,vx:randomInterval(100,135)*(fromLeft?1:-1),
+        sprite:paintDriftingCloud(Math.floor(Math.random()*2**32))};
       message('Drifting cloud · Visibility reduced in its path');
     }
   }
@@ -89,16 +90,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function drawWeather() {
     if(!weather) return;
-    ctx.save();
-    ctx.translate(weather.x,weather.y);
-    ctx.scale(weather.rx,weather.ry);
-    const haze=ctx.createRadialGradient(0,0,.15,0,0,1);
-    haze.addColorStop(0,'rgba(39,55,72,.96)');
-    haze.addColorStop(.58,'rgba(52,68,85,.86)');
-    haze.addColorStop(1,'rgba(70,87,104,0)');
-    ctx.fillStyle=haze;
-    ctx.fillRect(-1,-1,2,2);
-    ctx.restore();
+    const {x,y,rx,ry,sprite}=weather;
+    ctx.drawImage(sprite,x-rx,y-ry,rx*2,ry*2);
   }
 
   function message(value) { toast=value;toastUntil=time+3.1; }

@@ -27,20 +27,24 @@ function randomGenerator(seed) {
   };
 }
 
-export function paintSky(canvas,themeName='atlas',w=canvas.width,h=canvas.height) {
-  const theme=skyThemes[themeName]??skyThemes.atlas;
-  const ctx=canvas.getContext('2d');
-  ctx.save();
-  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-  const random = randomGenerator(theme.seed);
+function noiseField(random) {
   const grid = Array.from({length:4096},random);
-  const noise = (x,y) => {
+  return (x,y) => {
     const ix = Math.floor(x), iy = Math.floor(y);
     let u=x-ix, v=y-iy;
     u=u*u*(3-2*u); v=v*v*(3-2*v);
     const at = (a,b) => grid[((b&63)*64)+(a&63)];
     return (at(ix,iy)*(1-u)+at(ix+1,iy)*u)*(1-v)+(at(ix,iy+1)*(1-u)+at(ix+1,iy+1)*u)*v;
   };
+}
+
+export function paintSky(canvas,themeName='atlas',w=canvas.width,h=canvas.height) {
+  const theme=skyThemes[themeName]??skyThemes.atlas;
+  const ctx=canvas.getContext('2d');
+  ctx.save();
+  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
+  const random = randomGenerator(theme.seed);
+  const noise = noiseField(random);
   const layer = document.createElement('canvas');
   layer.width=480; layer.height=220;
   const brush=layer.getContext('2d'), pixels=brush.createImageData(480,220);
@@ -67,6 +71,32 @@ export function paintSky(canvas,themeName='atlas',w=canvas.width,h=canvas.height
     if(size>.988) star(ctx,x,y,radius*4,'#a9c7ff');
   }
   ctx.restore();
+}
+
+export function paintDriftingCloud(seed) {
+  const sprite=document.createElement('canvas');
+  sprite.width=256; sprite.height=160;
+  const ctx=sprite.getContext('2d');
+  const pixels=ctx.createImageData(sprite.width,sprite.height);
+  const noise=noiseField(randomGenerator(seed));
+  for(let y=0;y<sprite.height;y++) for(let x=0;x<sprite.width;x++) {
+    const u=2*x/(sprite.width-1)-1, v=2*y/(sprite.height-1)-1;
+    const radius=Math.hypot(u,v);
+    const lobes=noise(12+u*2.7+v*.9,12+v*3.1);
+    const wisps=noise(24+(u+v*.45)*6,24+v*10);
+    const grain=noise(43+u*20,42+v*24);
+    const thickness=1-radius+(lobes-.5)*.58+(wisps-.5)*.20;
+    const fade=Math.max(0,Math.min(1,thickness*2.8,(1-Math.max(Math.abs(u),Math.abs(v)))*8));
+    const density=.73+lobes*.19+wisps*.09;
+    const light=lobes*20+wisps*16+grain*5;
+    const i=(y*sprite.width+x)*4;
+    pixels.data[i]=28+light;
+    pixels.data[i+1]=42+light;
+    pixels.data[i+2]=58+light;
+    pixels.data[i+3]=255*fade*density;
+  }
+  ctx.putImageData(pixels,0,0);
+  return sprite;
 }
 
 export function paintCampaignMap(canvas,regions) {
