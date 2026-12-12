@@ -191,7 +191,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const bossWave=roster[0]==='boss';
     if(bossWave) {
       if(sequence===0) {
-        spawn('boss');
+        spawn(region.boss.kind);
+        audio.beginBoss();
         sequence++;
         if(region.batteryCarrier) {
           dropBattery(width/2,height/2,Infinity);
@@ -219,7 +220,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(units.length||time<clearAt) return;
     if(wave===region.waves.length-1) {
       spawn(region.boss.kind,true);
-      message(`Boss incoming · ${region.boss.name}`);
+      audio.beginBoss();
       eliteSpawned=true;
     } else {
       wave++;

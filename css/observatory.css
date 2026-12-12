@@ -448,3 +448,35 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   overflow: hidden;
   opacity: 0;
 }
+
+.mission-announcement {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+  text-align: center;
+  --announcement-accent: #9de0df;
+}
+.mission-announcement[data-kind="boss"] { --announcement-accent: #ffba91; }
+.mission-announcement:not(:empty) {
+  padding: clamp(7px,1vw,12px) clamp(12px,3vw,30px);
+  border-block: 1px solid var(--announcement-accent);
+  background: #101927ed;
+}
+.mission-announcement small {
+  display: block;
+  color: var(--announcement-accent);
+  font: 700 11px var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.mission-announcement strong {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(18px,3.8vw,42px);
+  line-height: 1.1;
+}
+.result-card .result-level { color: #9de0df; font-weight: 700; }

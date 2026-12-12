@@ -25,6 +25,11 @@ const scores={
   orion:{bpm:76,chords:[[40,47,50,55],[43,50,54,57],[38,45,48,53],[45,52,55,59]], melody:[2,-1,3,1,-1,2,0,-1]},
   taurus:{bpm:80,chords:[[38,45,48,53],[34,41,45,50],[41,48,51,55],[36,43,46,50]], melody:[0,1,-1,2,3,-1,1,-1]}
 };
+const bossScore={
+  bpm:126,
+  chords:[[38,41,44,50],[34,41,46,49],[35,38,44,47],[33,40,43,46]],
+  melody:[0,-1,2,1,-1,3,2,-1]
+};
 const frequency=note=>440*2**((note-69)/12);
 
 export function createAudio(isMuted) {
@@ -138,17 +143,28 @@ export function createAudio(isMuted) {
     while(nextNote<now+.14) {
       const beat=step%8;
       const chord=score.chords[Math.floor(step/8)%score.chords.length];
+      const boss=score===bossScore;
       if(beat===0) {
         for(const note of chord.slice(1)) {
-          tone({from:frequency(note),length:interval*7.9,volume:.032,wave:'sine',at:nextNote,attack:.48,background:true});
+          tone({from:frequency(note),length:interval*7.9,volume:boss?.022:.032,wave:'sine',at:nextNote,attack:.48,background:true});
         }
       }
-      if(beat===0||beat===4) {
+      if(boss) {
+        const accent=beat===0||beat===4;
+        if(accent) {
+          tone({from:105,to:39,length:.18,volume:.085,wave:'sine',at:nextNote,background:true});
+        }
+        if(accent||beat===2||beat===3||beat===6||beat===7) {
+          const bass=chord[beat===3||beat===7?2:0];
+          tone({from:frequency(bass),length:interval*.88,volume:accent?.083:.057,
+            wave:'triangle',at:nextNote,background:true});
+        }
+      } else if(beat===0||beat===4) {
         tone({from:frequency(chord[0]-12),length:interval*3.1,volume:.047,wave:'triangle',at:nextNote,attack:.07,background:true});
       }
       const note=score.melody[beat];
       if(note>=0) {
-        tone({from:frequency(chord[note]+12),length:interval*1.7,volume:.037,wave:'sine',
+        tone({from:frequency(chord[note]+12),length:interval*(boss?.82:1.7),volume:boss?.048:.037,wave:boss?'triangle':'sine',
           at:nextNote,attack:.035,pan:beat%2?.28:-.24,background:true});
       }
       nextNote+=interval;
@@ -186,6 +202,12 @@ export function createAudio(isMuted) {
       step=0;
       paused=false;
       wake();
+    },
+    beginBoss() {
+      stopNotes();
+      score=bossScore;
+      step=0;
+      updateMusic();
     },
     stopMission() {
       score=null;

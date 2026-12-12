@@ -1,6 +1,6 @@
 import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js?v=4';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js?v=4';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=4';
 import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {constellations} from './constellations.js';
@@ -259,6 +259,7 @@ export function renderCombat(main,region,state) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}<path d="m18 15 5 5m0-5-5 5"/></svg>
             <div><strong>${title}</strong><span>${detail}</span></div>
           </div>`).join('')}
+        <div class="mission-announcement" role="status" aria-atomic="true"></div>
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
@@ -279,10 +280,35 @@ export function renderCombat(main,region,state) {
   const usbAlerts=main.querySelectorAll('[data-usb-fault]');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
+  const announcement=main.querySelector('.mission-announcement');
+  const startingLevel=experience(state.xp).level;
+  let announcedLevel=startingLevel, displayingLevel, announcedBoss=false, announceUntil=0;
   let shownPosition;
+  function showAnnouncement(kicker,title,kind,time) {
+    announcement.dataset.kind=kind;
+    const label=document.createElement('small'), name=document.createElement('strong');
+    label.textContent=kicker;
+    name.textContent=title;
+    announcement.replaceChildren(label,name);
+    announceUntil=time+2.6;
+  }
   function text(node,value) { if(node.textContent!==value) node.textContent=value; }
   function hud(frame) {
     const xp=experience(state.xp);
+    if(frame.boss&&!announcedBoss) {
+      announcedBoss=true;
+      displayingLevel=undefined;
+      showAnnouncement('Boss incoming',region.boss.name,'boss',frame.time);
+    } else if(frame.time>=announceUntil) {
+      if(displayingLevel!==undefined) {
+        announcedLevel=displayingLevel;
+        displayingLevel=undefined;
+      }
+      if(xp.level>announcedLevel) {
+        displayingLevel=xp.level;
+        showAnnouncement('Level up',levelTitle(xp.level),'level',frame.time);
+      } else if(announcement.hasChildNodes()) announcement.replaceChildren();
+    }
     refs['battery-bar'].max=frame.maximum;refs['battery-bar'].value=frame.battery;
     text(refs['battery-percent'],`${Math.ceil(frame.battery/frame.maximum*100)}%`);
     text(refs['battery-label'],frame.motion?'BATTERY · '+frame.motion.toUpperCase():'BATTERY');
@@ -325,6 +351,7 @@ export function renderCombat(main,region,state) {
     else pauseButton.focus({preventScroll:true});
   }
   function results(success,stats,animate) {
+    announcement.replaceChildren();
     for(const alert of usbAlerts) alert.hidden=true;
     boss.hidden=true;
     text(refs['battery-label'],'BATTERY');
@@ -351,7 +378,7 @@ export function renderCombat(main,region,state) {
     const report=document.createElement('section');
     report.className=animate?'field-results reveal':'field-results';
     report.setAttribute('aria-labelledby','flight-results');
-    report.innerHTML=resultMarkup(region,success,stats,state,defeatLine);
+    report.innerHTML=resultMarkup(region,success,stats,state,defeatLine,startingLevel);
     arena.append(report);
     const focusReport=()=>report.querySelector('h2').focus({preventScroll:true});
     if(animate) report.addEventListener('animationend',focusReport,{once:true});
@@ -370,7 +397,11 @@ export function renderCombat(main,region,state) {
 function formatTime(seconds) {
   return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
 }
-function resultMarkup(region,success,stats,state,defeatLine) {
+function levelTitle(level) {
+  return `Level ${level} · ${rankName(level)}`;
+}
+function resultMarkup(region,success,stats,state,defeatLine,startingLevel) {
+  const level=experience(state.xp).level;
   const next=regions[regions.indexOf(region)+1];
   const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
@@ -378,6 +409,7 @@ function resultMarkup(region,success,stats,state,defeatLine) {
     <h2 id="flight-results" tabindex="-1">Observation Log</h2>
     <h3 class="observation-status">${success?'Sector conquered':'Parking mount...'}</h3>
     <p>${success?defeatLine:'Battery depleted. You kept the photons and experience you earned.'}</p>
+    ${level>startingLevel?`<p class="result-level">Level up · ${levelTitle(level)}</p>`: ''}
     <div class="summary">${metrics.map(([key,value])=>`<div class="metric"><small>${key}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="actions">
       ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.name} →</button>`:''}

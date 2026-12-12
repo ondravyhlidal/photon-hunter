@@ -91,4 +91,4 @@ Occasional meridian flips turn the rig 180° and briefly pause steering and shoo
 
 ### Audio
 
-Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. Use Sound off to enable music and effects together and hear a short confirmation tone. The sound toggle remembers your preference, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
+Boss arrivals and level-ups are announced at the center of the playfield. A faster boss theme takes over when the boss arrives. Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. Use Sound off to enable music and effects together and hear a short confirmation tone. The sound toggle remembers your preference, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
