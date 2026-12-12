@@ -247,7 +247,7 @@ export function renderCombat(main,region,state) {
     <footer class="flight-footer">
       <div id="combat-toast" class="toast" role="status"></div>
       <div class="combat-toolbar">${controls}<div class="actions">
-        <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'♪×':'♪'}</button>
+        <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'Sound off':'Sound on'}</button>
         <button class="secondary" data-action="pause">Pause</button>
       </div></div>
     </footer>

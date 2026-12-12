@@ -2,7 +2,8 @@ const cues={
   fire:[470,195,.08,.046],
   pickup:[520,920,.09,.04],
   hit:[110,58,.15,.13],
-  win:[330,880,.4,.11]
+  win:[330,880,.4,.11],
+  enabled:[520,740,.18,.12]
 };
 const enemyVoices={
   pixel:{pitch:740,wave:'square'},
@@ -41,28 +42,30 @@ export function createAudio(isMuted) {
     output.gain.setTargetAtTime(paused||isMuted()?0:.78,context.currentTime,.018);
   }
 
-  function wake() {
+  async function wake() {
     if(isMuted()) {
       adjustOutput();
       stopNotes();
-      return;
+      return false;
     }
-    if(!window.AudioContext) return;
+    const AudioEngine=window.AudioContext??window.webkitAudioContext;
+    if(!AudioEngine) return false;
     try {
       if(!context) {
-        context=new AudioContext();
+        context=new AudioEngine();
         output=context.createGain();
         output.gain.value=0;
         effects=context.createGain();
         music=context.createGain();
-        music.gain.value=.56;
+        music.gain.value=.90;
         const limiter=context.createDynamicsCompressor();
         effects.connect(output);music.connect(output);
         output.connect(limiter).connect(context.destination);
       }
       adjustOutput();
-      if(context.state!=='running') context.resume().catch(()=>{});
-    } catch { /* Audio is optional. */ }
+      if(context.state!=='running') await context.resume();
+      return context.state==='running';
+    } catch { return false; }
   }
 
   function panVoice(node,destination,pan) {
@@ -162,13 +165,13 @@ export function createAudio(isMuted) {
     const {pitch,wave}=enemyVoices[kind]??enemyVoices.pixel;
     const near=1/(1+range/285);
     if(cue==='move') {
-      tone({from:pitch*.72,to:pitch,length:.18,volume:.039*near,wave,attack:.055,pan});
+      tone({from:pitch*.72,to:pitch,length:.18,volume:.068*near,wave,attack:.055,pan});
     } else if(cue==='fire') {
-      tone({from:pitch*1.7,to:pitch*.76,length:kind==='boss'?.27:.13,volume:.094*near,wave,pan});
+      tone({from:pitch*1.7,to:pitch*.76,length:kind==='boss'?.27:.13,volume:.135*near,wave,pan});
       if(kind==='boss') tone({from:pitch*.75,to:pitch*.42,length:.3,volume:.09*near,wave:'triangle',pan});
     } else {
       const large=kind==='boss';
-      tone({from:pitch*.76,to:pitch*.16,length:large?.42:.19,volume:(large?.16:.105)*near,wave:'triangle',pan});
+      tone({from:pitch*.76,to:pitch*.16,length:large?.42:.19,volume:(large?.19:.14)*near,wave:'triangle',pan});
       noise(large?.46:.14,(large?.18:.12)*near,pitch*5,pan);
     }
   }

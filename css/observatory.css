@@ -368,3 +368,6 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 .schematic-part .schematic-optic { stroke: #b7ece5; }
 .schematic-part .schematic-rays { stroke: #e8b982; opacity: .8; }
 .schematic-part .schematic-obstruction { fill: #0b1725; fill-opacity: 1; }
+
+#mute { white-space: nowrap; }
+.combat-toolbar [data-action="mute-flight"] { white-space: nowrap; }

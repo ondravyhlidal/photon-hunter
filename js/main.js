@@ -1,11 +1,11 @@
-import {createAudio} from './audio.js';
+import {createAudio} from './audio.js?v=2';
 import {bortleLevel,regions,unlocked} from './campaign.js';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js';
+import {createGame} from './game.js?v=2';
 import {openGuide} from './guide.js';
 import {renderPlayers} from './players.js';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=2';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -31,7 +31,7 @@ function header() {
   headerExperience.value=xp.next?xp.current:1;
   headerExperience.title=levelLabel.title;
   wallet.innerHTML=`<b>✦</b> ${state.photons.toLocaleString()} <span>PHOTONS</span>`;
-  mute.textContent=state.mute?'♪×':'♪';
+  mute.textContent=state.mute?'Sound off':'Sound on';
   mute.setAttribute('aria-pressed',String(state.mute));
   mute.title=state.mute?'Unmute sound':'Mute sound';
 }
@@ -124,7 +124,8 @@ document.addEventListener('click',event=>{
   const {screen:destination,category:tab,item,region,launch:missionId,guide,action}=button.dataset;
   if(button===mute||action==='mute-flight') {
     state.mute=!state.mute;
-    save();header();audio.wake();
+    save();header();
+    audio.wake().then(ready=>{if(ready) audio.play('enabled');});
     if(action==='mute-flight') {
       button.textContent=mute.textContent;
       button.setAttribute('aria-pressed',String(state.mute));
