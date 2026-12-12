@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=7';
-import {bortleLevel,regions,unlocked} from './campaign.js?v=4';
+import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=8';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=7';
-import {openGuide} from './guide.js?v=4';
-import {renderPlayers} from './players.js?v=4';
-import {activePlayer,addPlayer,cappedExperience,currentRig,emptyLoadout,experience,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=4';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=7';
+import {createGame} from './game.js?v=8';
+import {openGuide} from './guide.js?v=8';
+import {renderPlayers} from './players.js?v=8';
+import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=8';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=8';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -15,18 +15,18 @@ const rigNameLabel=document.querySelector('#current-rig-name');
 const rigMount=document.querySelector('#rig-mount'), rigOptics=document.querySelector('#rig-optics');
 const audio=createAudio(()=>state.mute);
 let screen='campaign', category='weapons', notice='', game, mission, flightView;
-const nextSector=()=>regions.find(region=>unlocked(region,state)&&!state.conquered.includes(region.id))?.id??regions[0].id;
+const nextSector=()=>missions.find(mission=>unlocked(mission,state)&&!state.clearedMissions.includes(mission.id))?.sectorId??regions[0].id;
 let selected=nextSector();
 const playerLabel=document.querySelector('#player-label');
 
 function header() {
-  const xp=experience(state.xp);
+  const xp=experience(state);
   playerLabel.textContent=activePlayer().name;
   rigNameLabel.textContent=currentRig(state).name;
   rigMount.textContent=byId[currentRig(state).loadout.mounts]?.name??'No mount';
   rigOptics.textContent=byId[currentRig(state).loadout.weapons]?.name??'No optic';
   levelLabel.innerHTML=`LVL <b>${String(xp.level).padStart(2,'0')}</b> <span class="rank-name">${rankName(xp.level)}</span>`;
-  levelLabel.title=xp.next?`${xp.current} / ${xp.next} XP to level ${xp.level+1}`:'Maximum level';
+  levelLabel.title=xp.next?(xp.current===xp.next?'XP ready · Defeat campaign bosses to advance':`${xp.current} / ${xp.next} XP to level ${xp.level+1}`):'Maximum level';
   headerExperience.max=xp.next||1;
   headerExperience.value=xp.next?xp.current:1;
   headerExperience.title=levelLabel.title;
@@ -69,23 +69,25 @@ function updatePlayers(action,value) {
 }
 function launch(region) {
   if(!region||!unlocked(region,state)||!canFly(currentRig(state).loadout)) return;
-  mission=region;selected=region.id;
-  navigate('combat');audio.beginMission(region.id);
+  mission=region;selected=region.sectorId;
+  navigate('combat');audio.beginMission(region.sectorId);
   const view=renderCombat(main,region,state);
   flightView=view;
   game=createGame(view.canvas,region,currentRig(state).loadout,audio,{
     hud:view.hud,pause:view.pause,
-    reward(photons,xp,maxXpLevel=region.maxXpLevel) {
-      const awarded=cappedExperience(state.xp,xp,Math.min(region.maxXpLevel,maxXpLevel));
-      if(photons||awarded) {
-        state.photons+=photons;state.xp+=awarded;save();header();
-      }
-      return awarded;
+    reward(photons,xp) {
+      state.photons+=photons;state.xp+=xp;save();header();
+      return xp;
     },
     end(success,stats,animate) {
-      if(success&&!state.conquered.includes(region.id)) {
-        state.conquered.push(region.id);
-        selected=regions[regions.indexOf(region)+1]?.id??region.id;
+      if(success) {
+        if(!state.clearedMissions.includes(region.id)) state.clearedMissions.push(region.id);
+        const sector=regions.find(entry=>entry.id===region.sectorId);
+        const cleared=sector.missions.filter(entry=>state.clearedMissions.includes(entry.id)).length;
+        if(sectorCleared(sector,state)&&!state.conquered.includes(sector.id)) state.conquered.push(sector.id);
+        state.level=Math.max(state.level,Math.min(sector.levels[cleared-1],levelForXp(state.xp)));
+        selected=nextSector();
+        header();
       }
       save();view.results(success,stats,animate);
     }
@@ -110,7 +112,7 @@ main.addEventListener('change',event=>{
   }
   if(id==='active-rig') {
     const index=Number(value);
-    if(!state.rigs[index]||index>=rigCapacity(experience(state.xp).level)) return;
+    if(!state.rigs[index]||index>=rigCapacity(experience(state).level)) return;
     state.activeRig=index;
     save();
     notice='';
@@ -143,8 +145,8 @@ document.addEventListener('click',event=>{
     selected=region;navigate('campaign');
     main.querySelector(`[data-region="${selected}"]`).focus({preventScroll:true});
   }
-  if(guide) openGuide(main,regions.find(entry=>entry.id===guide));
-  if(missionId) launch(regions.find(entry=>entry.id===missionId));
+  if(guide) openGuide(main,missions.find(entry=>entry.id===guide));
+  if(missionId) launch(missions.find(entry=>entry.id===missionId));
   if(tab) {
     category=tab;notice='';navigate(screen);
     main.querySelector(`[data-category="${tab}"]`).focus({preventScroll:true});
@@ -154,7 +156,7 @@ document.addEventListener('click',event=>{
     const control=main.querySelector(`[data-item="${item}"]`);
     (control.disabled?main.querySelector('[data-category].active'):control).focus({preventScroll:true});
   }
-  if(action==='new-rig'&&screen==='loadout'&&state.rigs.length<rigCapacity(experience(state.xp).level)) {
+  if(action==='new-rig'&&screen==='loadout'&&state.rigs.length<rigCapacity(experience(state).level)) {
     const loadout=emptyLoadout();
     state.rigs.push({name:`Rig ${state.rigs.length+1}`,loadout});
     state.activeRig=state.rigs.length-1;

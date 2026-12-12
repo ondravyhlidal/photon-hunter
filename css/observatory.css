@@ -458,9 +458,8 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   max-width: calc(100% - 32px);
   pointer-events: none;
   text-align: center;
-  --announcement-accent: #9de0df;
+  --announcement-accent: #ffba91;
 }
-.mission-announcement[data-kind="boss"] { --announcement-accent: #ffba91; }
 .mission-announcement:not(:empty) {
   padding: clamp(7px,1vw,12px) clamp(12px,3vw,30px);
   border-block: 1px solid var(--announcement-accent);
@@ -480,3 +479,30 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   line-height: 1.1;
 }
 .result-card .result-level { color: #9de0df; font-weight: 700; }
+
+.sector-missions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sector-missions li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.sector-missions small {
+  display: block;
+  margin: 3px 0 6px;
+  color: var(--soft);
+}
+.sector-missions .region-actions { margin-top: 4px; }
+.sector-missions button:disabled { opacity: .55; }
+
+.mission-announcement:not(:empty) { animation: mission-notice 1.65s both; }
+@keyframes mission-notice {
+  0%, 100% { opacity: 0; }
+  13%, 77% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-announcement:not(:empty) { animation: none; }
+}
+.arena:has(#pause-overlay:not([hidden])) .mission-announcement { animation-play-state: paused; }

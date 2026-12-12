@@ -1,7 +1,7 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
-import {enemies} from './enemies.js?v=4';
-import {bortleLevel,defaultBortle} from './campaign.js?v=4';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=6';
+import {enemies} from './enemies.js?v=8';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=8';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=8';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -9,7 +9,6 @@ const distance=(a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
 const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
 const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','g','1','2','3','4','5','escape','p']);
-const groupCount=4;
 const randomInterval=(min,max)=>min+Math.random()*(max-min);
 const flipTime=.85;
 const faultTypes=[
@@ -56,7 +55,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   let activePosition=positions.findIndex(Boolean);
   let activeFilter=positions[activePosition]??byId[loadout.fixedFilter];
   let wave=0,sequence=0,nextGroupAt=0,clearAt=null,target=null;
-  let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0,eliteSpawned=false;
+  let time=0,last=null,raf,paused=false,finished=false,toast='',toastUntil=0;
 
   let defeatedBoss, ending, motion, suppliedWave=-1;
   let fault=null,nextFaultAt=randomInterval(20,32);
@@ -123,7 +122,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     canvas.width=sky.width=pixelsWide;
     canvas.height=sky.height=pixelsHigh;
     ctx.setTransform(pixelsWide/width,0,0,pixelsHigh/height,0,0);
-    paintSky(sky,region.id,width,height);
+    paintSky(sky,region.sectorId,width,height);
     draw();
   }
   listen(canvas,'pointermove',point);
@@ -199,19 +198,14 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
           message('Battery cache · Center of the field');
         }
       }
-      if(!units.length) finish(true);
-      return;
-    }
-    if(sequence===groupCount&&!units.length&&eliteSpawned) {
-      finish(true);
       return;
     }
     if(units.length) clearAt=null;
     else clearAt??=time+randomInterval(.8,1.7);
-    if(sequence<groupCount) {
+    if(sequence<waveGroupCount) {
       if(time<Math.min(nextGroupAt,clearAt??Infinity)) return;
-      spawn(roster[sequence%roster.length]);
-      if(sequence===groupCount-1) for(const kind of roster.slice(1)) spawn(kind);
+      const groups=waveGroups(roster);
+      for(const kind of groups.slice(sequence,sequence===waveGroupCount-1?undefined:sequence+1)) spawn(kind);
       sequence++;
       nextGroupAt=time+randomInterval(3,5.5);
       clearAt=null;
@@ -221,7 +215,6 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(wave===region.waves.length-1) {
       spawn(region.boss.kind,true);
       audio.beginBoss();
-      eliteSpawned=true;
     } else {
       wave++;
       sequence=0;
@@ -441,7 +434,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       }
       enemy.covered=!enemy.shield&&units.some(other=>other.kind==='tower'&&other.hp>0&&distance(other,enemy)<162);
       if(range<enemy.size+13) hitPlayer(kind==='boss'?25:kind==='pixel'?9:kind==='dark-pixel'?10:kind==='dust-mote'?8:15,kind);
-      if(!def.fire) continue;
+      const fireInterval=enemy.elite?region.boss.fire:def.fire;
+      if(!fireInterval) continue;
       enemy.fire-=dt;
       if(enemy.fire>0) continue;
       const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
@@ -449,8 +443,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
         enemy.fire=0;
         continue;
       }
-      enemy.fire=def.fire*(kind==='boss'?1-phase*.19:1);
-      const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:(kind==='hydrogen'||kind==='sulfur')?3:1;
+      enemy.fire=fireInterval*(kind==='boss'?1-phase*.19:1);
+      const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?region.boss.volley:(kind==='hydrogen'||kind==='sulfur')?3:1;
       soundEnemy('fire',enemy,range);
       for(let i=0;i<count;i++) {
         const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
@@ -466,9 +460,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     drops.push({x:clamp(x,18,width-18),y:clamp(y,18,height-18),battery:true,life});
   }
   function eliminate(enemy) {
-    if(enemy.elite||enemy.kind==='boss') defeatedBoss=enemy;
+    const isBoss=enemy.elite||enemy.kind==='boss';
+    if(isBoss) defeatedBoss=enemy;
     stats.kills++;
-    stats.xp+=callbacks.reward(0,enemy.def.xp*(enemy.elite?3:1),enemy.def.maxXpLevel)??0;
+    stats.xp+=callbacks.reward(0,isBoss?region.bossXp:enemy.def.xp)??0;
     drops.push({x:enemy.x,y:enemy.y,value:enemy.def.photons*(enemy.elite?3:1),life:20});
     if(region.batteryCarrier) {
       if(enemy.kind===region.batteryCarrier&&suppliedWave!==wave) {
@@ -536,7 +531,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       // The salvage drone retrieves any photons still floating after the last kill.
       for(const drop of drops) if(!drop.battery) collect(drop);
       stats.photons+=region.reward;
-      stats.xp+=callbacks.reward(region.reward,region.xp)??0;
+      callbacks.reward(region.reward,0);
       audio.play('win');
     }
     stats.time=time;
@@ -580,7 +575,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       time+=dt;
       audio.updateMusic();
       updateWeather(dt);updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
-      if(player.battery<=0) finish(false);
+      if(defeatedBoss) finish(true);
+      else if(player.battery<=0) finish(false);
       else updateWaves();
     }
     if(finished) {

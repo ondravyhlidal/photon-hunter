@@ -1,7 +1,7 @@
-import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js?v=4';
+import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=8';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=4';
-import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=8';
+import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=8';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {constellations} from './constellations.js';
 
@@ -9,17 +9,17 @@ export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ /
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
 const coordinates={ursa:'12h 13m · +56°',orion:'05h 35m · −01°',taurus:'04h 36m · +16°'};
-const status = (region,state) => state.conquered.includes(region.id)?'Conquered':unlocked(region,state)?'Available':'Locked';
+const status = (region,state) => sectorCleared(region,state)?'Conquered':region.missions.some(mission=>unlocked(mission,state))?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
   const ready=canFly(currentRig(state).loadout);
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Select a constellation to plan your next observation.',`${state.conquered.length} / ${regions.length} CONQUERED`)+
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Earn XP in flight. Defeat distinct bosses to unlock missions and levels.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
     `<section class="map" aria-label="Campaign star map">
       <canvas class="map-sky" width="1200" height="460" aria-hidden="true"></canvas>
       ${regions.map(region=>`<canvas class="sector-chart" width="312" height="230" data-chart="${region.id}" style="left:${region.x}%;top:calc(${region.y}% - 24px)" role="img" aria-label="${constellations[region.id].name}"></canvas>`).join('')}
       <span class="map-label"><i class="signal"></i> EQUATORIAL CHARTS</span>
       <span class="atlas-ticks atlas-ticks-x" aria-hidden="true"></span><span class="atlas-ticks atlas-ticks-y" aria-hidden="true"></span>
-      ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${unlocked(region,state)?'':'locked'}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong><small class="atlas-coordinate">${coordinates[region.id]}</small></button>`).join('')}
+      ${regions.map(region=>`<button class="pin ${selected===region.id?'selected':''} ${status(region,state)==='Locked'?'locked':''}" style="--pin:${region.color};left:${region.x}%;top:${region.y}%" data-region="${region.id}" aria-pressed="${selected===region.id}" aria-label="${region.name}, ${status(region,state)}"><span class="pin-dot">${region.symbol}</span><strong>${region.name.toUpperCase()}</strong><small class="atlas-coordinate">${coordinates[region.id]}</small></button>`).join('')}
       <span class="map-scale">NORTH UP · EAST LEFT <span>✦ J2000</span></span>
     </section>
     <div class="section-head"><h2>Mission sectors</h2>
@@ -32,8 +32,15 @@ export function renderCampaign(main,state,selected) {
     </div>
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
       <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status" data-region-status="${status(region,state).toLowerCase()}">${status(region,state)}</span></div>
-      <p>${selected===region.id?region.mission+' · ':''}${region.description} · XP through LVL ${region.maxXpLevel}</p>
-      <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
+      <p>${region.description}</p>
+      <ol class="sector-missions">${region.missions.map(mission=>{
+        const available=unlocked(mission,state),cleared=state.clearedMissions.includes(mission.id);
+        return `<li><strong>${mission.mission}</strong><small>${mission.boss.name}</small>
+          <div class="region-actions">
+            <button class="secondary" data-guide="${mission.id}" aria-haspopup="dialog" aria-label="Field guide for ${mission.mission}">Field guide</button>
+            ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
+          </div></li>`;
+      }).join('')}</ol>
     </article>`).join('')}</div>`+controls;
   paintCampaignMap(main.querySelector('.map-sky'),regions);
   for(const region of regions) paintConstellation(main.querySelector(`[data-chart="${region.id}"]`),region.id,region.color);
@@ -112,7 +119,7 @@ function rigOverview(loadout) {
 export function renderGear(main,screen,state,category,notice) {
   const shopping=screen==='shop';
   const {loadout}=currentRig(state);
-  const {level}=experience(state.xp), mount=byId[loadout.mounts];
+  const {level}=experience(state), mount=byId[loadout.mounts];
   const equippedIds=[loadout.weapons,loadout.mounts,loadout.cameras,...processingItems(loadout),loadout.power,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
   const stats=item=>{
@@ -158,7 +165,7 @@ export function changeGear(state,screen,category,id) {
   const item=catalog[category].find(entry=>entry.id===id);
   if(!item) return '';
   if(screen==='shop') {
-    if(id==='clear'||state.photons<item.price||experience(state.xp).level<item.level) return '';
+    if(id==='clear'||state.photons<item.price||experience(state).level<item.level) return '';
     state.photons-=item.price;state.owned.push(id);
     return `${item.name} purchased. Fit it on the Engineering Deck.`;
   }
@@ -281,34 +288,23 @@ export function renderCombat(main,region,state) {
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   const announcement=main.querySelector('.mission-announcement');
-  const startingLevel=experience(state.xp).level;
-  let announcedLevel=startingLevel, displayingLevel, announcedBoss=false, announceUntil=0;
+  const startingLevel=experience(state).level;
+  let announcedBoss=false, announceUntil=0;
   let shownPosition;
-  function showAnnouncement(kicker,title,kind,time) {
-    announcement.dataset.kind=kind;
+  function announceBoss(time) {
     const label=document.createElement('small'), name=document.createElement('strong');
-    label.textContent=kicker;
-    name.textContent=title;
+    label.textContent='Boss incoming';
+    name.textContent=region.boss.name;
     announcement.replaceChildren(label,name);
-    announceUntil=time+2.6;
+    announceUntil=time+1.65;
   }
   function text(node,value) { if(node.textContent!==value) node.textContent=value; }
   function hud(frame) {
-    const xp=experience(state.xp);
+    const xp=experience(state);
     if(frame.boss&&!announcedBoss) {
       announcedBoss=true;
-      displayingLevel=undefined;
-      showAnnouncement('Boss incoming',region.boss.name,'boss',frame.time);
-    } else if(frame.time>=announceUntil) {
-      if(displayingLevel!==undefined) {
-        announcedLevel=displayingLevel;
-        displayingLevel=undefined;
-      }
-      if(xp.level>announcedLevel) {
-        displayingLevel=xp.level;
-        showAnnouncement('Level up',levelTitle(xp.level),'level',frame.time);
-      } else if(announcement.hasChildNodes()) announcement.replaceChildren();
-    }
+      announceBoss(frame.time);
+    } else if(frame.time>=announceUntil&&announcement.hasChildNodes()) announcement.replaceChildren();
     refs['battery-bar'].max=frame.maximum;refs['battery-bar'].value=frame.battery;
     text(refs['battery-percent'],`${Math.ceil(frame.battery/frame.maximum*100)}%`);
     text(refs['battery-label'],frame.motion?'BATTERY · '+frame.motion.toUpperCase():'BATTERY');
@@ -321,7 +317,7 @@ export function renderCombat(main,region,state) {
     text(refs['mission-wallet'],`✦ ${state.photons}`);
     text(refs['flight-level'],`LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
-    refs['xp-bar'].title=xp.level>=region.maxXpLevel?`Mission XP cap · LVL ${region.maxXpLevel}`:`${xp.current} / ${xp.next} XP · Mission cap LVL ${region.maxXpLevel}`;
+    refs['xp-bar'].title=xp.next?(xp.current===xp.next?`XP ready · ${xp.banked} banked · Defeat campaign bosses to advance`:`${xp.current} / ${xp.next} XP`):'Maximum level';
     refs.filter.style.color=frame.filter.color;refs.filter.title=frame.filter.name;text(refs.filter,frame.filter.name);
     refs['exposure-meter'].value=frame.exposure;
     const exposureLabel=frame.queued?'RELEASING':frame.exposure>=maxExposure?'EXPOSURE FULL':'EXPOSURE';
@@ -371,7 +367,8 @@ export function renderCombat(main,region,state) {
       const banner=document.createElement('div');
       banner.className='victory-banner';
       banner.setAttribute('role','status');
-      banner.innerHTML=`<small>${region.boss.name}</small><strong>${defeatLine}</strong>`;
+      const level=experience(state).level;
+      banner.innerHTML=`<small>${region.boss.name}</small><strong>${defeatLine}</strong>${level>startingLevel?`<small>Level up · ${levelTitle(level)}</small>`: ''}`;
       arena.append(banner);
       banner.addEventListener('animationend',()=>banner.remove(),{once:true});
     }
@@ -401,18 +398,18 @@ function levelTitle(level) {
   return `Level ${level} · ${rankName(level)}`;
 }
 function resultMarkup(region,success,stats,state,defeatLine,startingLevel) {
-  const level=experience(state.xp).level;
-  const next=regions[regions.indexOf(region)+1];
+  const level=experience(state).level;
+  const next=missions[missions.indexOf(region)+1];
   const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
     <div class="eyebrow">${region.name.toUpperCase()}</div>
     <h2 id="flight-results" tabindex="-1">Observation Log</h2>
-    <h3 class="observation-status">${success?'Sector conquered':'Parking mount...'}</h3>
+    <h3 class="observation-status">${success?'Mission cleared':'Parking mount...'}</h3>
     <p>${success?defeatLine:'Battery depleted. You kept the photons and experience you earned.'}</p>
     ${level>startingLevel?`<p class="result-level">Level up · ${levelTitle(level)}</p>`: ''}
     <div class="summary">${metrics.map(([key,value])=>`<div class="metric"><small>${key}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="actions">
-      ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.name} →</button>`:''}
+      ${success&&next&&unlocked(next,state)?`<button class="primary" data-launch="${next.id}">Launch ${next.mission} →</button>`:''}
       <button class="${success?'secondary':'primary'}" data-launch="${region.id}">${success?'Replay mission':'Retry mission'}</button>
       <button class="secondary" data-screen="campaign">Sky Atlas</button>
       <button class="secondary" data-screen="shop">Equipment Shop</button>

@@ -1,5 +1,5 @@
 import {byId,processingItems} from './equipment.js';
-import {bortleLevel,defaultBortle} from './campaign.js?v=4';
+import {bortleLevel,defaultBortle,regions} from './campaign.js?v=8';
 
 const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
@@ -8,7 +8,7 @@ const defaultLoadout = () => ({
   weapons:'lens50', mounts:'tracker', cameras:null, processing:[], power:null, fixedFilter:'clear', wheels:null, wheelSlots:['clear'], accessories:[]
 });
 export const emptyLoadout = () => ({...defaultLoadout(),weapons:null,mounts:null});
-const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
+const initial = () => ({inventoryVersion:1, bortle:defaultBortle, xp:0, level:1, clearedMissions:[], photons:0, owned:['tracker','lens50','clear'], conquered:[], mute:false,
   rigs:[{name:'Rig 1',loadout:defaultLoadout()}], activeRig:0});
 function migratePower(progress) {
   let changed=false;
@@ -20,6 +20,13 @@ function migratePower(progress) {
   }
   return changed;
 }
+function migrateCampaign(progress) {
+  if(Array.isArray(progress.clearedMissions)) return false;
+  progress.clearedMissions=regions.filter(region=>progress.conquered.includes(region.id))
+    .map(region=>region.missions.at(-1).id);
+  progress.level=levelForXp(progress.xp);
+  return true;
+}
 function migrateProgress(saved) {
   const fresh=initial();
   if(!saved) return fresh;
@@ -29,6 +36,10 @@ function migrateProgress(saved) {
   const rigs=oldRigs?.length?oldRigs:[{name:'Rig 1',loadout:migrated}];
   const selected=Number.isInteger(activeRig)&&rigs[activeRig]?activeRig:0;
   const state={...fresh,...progress,rigs,activeRig:selected};
+  if(!Array.isArray(saved.clearedMissions)) {
+    delete state.clearedMissions;
+    migrateCampaign(state);
+  }
   migratePower(state);
   if(!saved.inventoryVersion) reserveLegacyGear(state);
   state.inventoryVersion=1;
@@ -42,7 +53,10 @@ export function load() {
     if(saved?.players?.length) {
       roster=saved;
       if(!activePlayer()) roster.activeId=roster.players[0].id;
-      const migrations=roster.players.map(player=>migratePower(player.progress));
+      const migrations=roster.players.map(({progress})=>{
+        const campaignChanged=migrateCampaign(progress);
+        return migratePower(progress)||campaignChanged;
+      });
       if(migrations.some(Boolean)) save();
       return activePlayer().progress;
     }
@@ -119,13 +133,14 @@ export function save() {
   catch { return false; }
 }
 const thresholds = [0,80,200,370,580,830,1130,1490];
-export function cappedExperience(currentXp,earnedXp,maxLevel) {
-  return Math.min(earnedXp,Math.max(0,thresholds[maxLevel-1]-currentXp));
+export function levelForXp(xp) {
+  const index=thresholds.findIndex(value=>xp<value);
+  return index<0?thresholds.length:index;
 }
-export function experience(xp) {
-  const index = thresholds.findIndex(value => xp < value);
-  if (index < 0) return {level:8, current:0, next:0};
-  return {level:index, current:xp-thresholds[index-1], next:thresholds[index]-thresholds[index-1]};
+export function experience({xp,level}) {
+  const next=level<thresholds.length?thresholds[level]-thresholds[level-1]:0;
+  const current=next?Math.min(next,xp-thresholds[level-1]):0;
+  return {level,current,next,banked:next?Math.max(0,xp-thresholds[level]):0};
 }
 
 const ranks=['Stargazer','Sky Scout','Photon Collector','Night Observer','Deep Sky Imager','Star Tracker','Observatory Lead','Master Imager'];

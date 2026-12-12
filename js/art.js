@@ -280,9 +280,11 @@ export function drawEnemy(ctx,e,time) {
     ctx.strokeStyle=def.color;
   }
   if(kind==='pixel') {
+    if(e.elite) ctx.scale(1.7,1.7);
     ctx.rotate(time*2+e.phase);ctx.fillRect(-5,-5,10,10);ctx.strokeRect(-5,-5,10,10);
     ctx.fillStyle='#ffe2f2';ctx.fillRect(-2,-2,4,4);
   } else if(kind==='dark-pixel') {
+    if(e.elite) ctx.scale(1.6,1.6);
     ctx.rotate(.85+time*.6+e.phase);
     ctx.fillStyle='#160f2b';ctx.fillRect(-6,-6,12,12);
     ctx.strokeRect(-6,-6,12,12);

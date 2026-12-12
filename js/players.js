@@ -1,4 +1,4 @@
-import {experience,rankName} from './storage.js?v=4';
+import {experience,rankName} from './storage.js?v=8';
 
 function confirmPlayer(container,player,action,onAction,lastPlayer) {
   const restart=action==='restart';
@@ -47,7 +47,7 @@ export function renderPlayers(main,roster,activeId,onAction,notice) {
   const list=main.querySelector('#player-list');
   for(const player of roster) {
     const active=player.id===activeId;
-    const {level}=experience(player.progress.xp);
+    const {level}=experience(player.progress);
     const card=document.createElement('article');
     card.className='item player-card';
     card.innerHTML=`<div class="card-kicker">${active?'ACTIVE PLAYER':rankName(level)}</div>

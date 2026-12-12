@@ -83,12 +83,12 @@ Dust Motes appear in Ursa Major. Flat Calibration provides a 24-point shield aga
 
 ### Field interruptions
 
-Ursa Major introduces Hot Pixels in wave 1, Starlink Satellites in wave 2, and Fog Monsters in wave 3. Drifting clouds obscure distant enemies and break GoTo locks. Enemies lose sight through the same clouds, though existing shots and the Crab’s spinning volleys can still cross them.
+Ursa Major introduces Hot Pixels in its first wave, then adds Starlink Satellites and Fog Monsters across its three missions. Drifting clouds obscure distant enemies and break GoTo locks. Enemies lose sight through the same clouds, though existing shots and the Crab’s spinning volleys can still cross them.
 
-Ursa Major, Orion, and Taurus award XP through levels 3, 5, and 8 respectively. Each enemy also has an XP cap listed in the field guide. A reward stops at the lower cap, and kills and mission completions still award their usual photons.
+Each constellation has three missions with distinct bosses. Regular kills award XP you can bank, even on failed attempts. A boss defeat checks both your XP and how many distinct bosses you’ve cleared in that constellation before awarding a level. Ursa Major advances you to level 2 after two bosses and to level 3 after all three if you have enough XP. Orion and Taurus can take you to levels 5 and 8. The boss accounts for roughly half of a full clear’s XP, with a small bonus in Taurus. Existing ranks carry over, and old sector wins count as clears of their original bosses.
 
 Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. When it starts, loose photons disappear from the field. Collected photons and battery pickups are safe. Each interruption is shown in the flight messages below the field.
 
 ### Audio
 
-Boss arrivals and level-ups are announced at the center of the playfield. A faster boss theme takes over when the boss arrives. Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. Use Sound off to enable music and effects together and hear a short confirmation tone. The sound toggle remembers your preference, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
+Boss arrivals fade in and out at the center of the playfield. Boss victories show any new level there and in the Observation Log. A faster boss theme takes over when the boss arrives. Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. Use Sound off to enable music and effects together and hear a short confirmation tone. The sound toggle remembers your preference, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
