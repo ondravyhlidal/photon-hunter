@@ -89,7 +89,7 @@ Each constellation has three missions with distinct bosses. Regular kills award 
 
 Every tenth regular enemy drops a violet Stacking pickup. It boosts damage from shots released in the next 10 seconds by 50%. Picking up another refreshes the timer.
 
-Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. When it starts, loose photons disappear from the field. Collected photons and battery pickups are safe. Each interruption is shown in the flight messages below the field.
+A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. When it starts, loose photons disappear from the field. Collected photons and battery pickups are safe. A large icon and warning appear inside the playfield until the USB connection returns.
 
 ### Audio
 
