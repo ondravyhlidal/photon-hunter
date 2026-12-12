@@ -558,16 +558,24 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 .atlas-controls button { min-width: 32px; min-height: 32px; padding: 4px 8px; }
 .atlas-viewport {
   position: relative;
-  width: min(100%, 620px);
-  aspect-ratio: 1;
-  margin-inline: auto;
+  width: 100%;
+  height: clamp(180px, calc(100svh - 235px), 690px);
+  container-type: size;
   overflow: clip;
   touch-action: none;
   cursor: grab;
   user-select: none;
 }
 .atlas-viewport.dragging, .atlas-viewport.dragging button { cursor: grabbing; }
-.atlas-disk { position: absolute; inset: 0; }
+.atlas-disk {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw,100cqh);
+  aspect-ratio: 1;
+  height: min(100cqw,100cqh);
+  will-change: transform;
+}
 .atlas-disk canvas { display: block; width: 100%; height: 100%; pointer-events: none; }
 .atlas-target {
   position: absolute;
@@ -605,6 +613,9 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   display: block;
   border-bottom: 0;
   padding: 12px 0;
+}
+@media (max-width: 720px) {
+  .atlas-viewport { height: auto; aspect-ratio: 1; max-height: max(180px,calc(100svh - 225px)); }
 }
 @media (max-width: 500px) {
   .atlas-target { width: 21px; height: 21px; font-size: 12px; }

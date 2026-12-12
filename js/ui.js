@@ -11,7 +11,7 @@ const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div
 const status = (region,state) => sectorCleared(region,state)?'Conquered':region.missions.some(mission=>unlocked(mission,state))?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll to zoom, and select a constellation for its missions.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation for its missions.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
     `<section class="atlas-panel" aria-label="Campaign star map">
       <div class="atlas-toolbar">
         <span>North celestial pole · Rim −60° declination</span>
@@ -54,18 +54,26 @@ export function renderCampaign(main,state,selected) {
 
 function bindAtlasNavigation(viewport,controls) {
   const disk=viewport.querySelector('.atlas-disk');
-  let scale=1,x=0,y=0,drag=null,suppressClick=false;
+  const pointers=new Map();
+  let scale=1,x=0,y=0,suppressClick=false,frame=0,paintedScale=1;
   function paint() {
-    const limit=viewport.clientWidth*(.18+(scale-1)/2);
-    x=Math.max(-limit,Math.min(limit,x));
-    y=Math.max(-limit,Math.min(limit,y));
-    disk.style.transform=`translate(${x}px,${y}px) scale(${scale})`;
-    disk.style.setProperty('--pin-scale',1/scale);
+    if(frame) return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      const limit=Math.min(viewport.clientWidth,viewport.clientHeight)*(.18+(scale-1)/2);
+      x=Math.max(-limit,Math.min(limit,x));
+      y=Math.max(-limit,Math.min(limit,y));
+      disk.style.transform=`translate3d(${x}px,${y}px,0) scale(${scale})`;
+      if(paintedScale!==scale) {
+        disk.style.setProperty('--pin-scale',1/scale);
+        paintedScale=scale;
+      }
+    });
   }
-  function zoom(factor,anchorX=0,anchorY=0) {
+  function zoom(factor,anchorX=0,anchorY=0,panX=0,panY=0) {
     const next=Math.max(1,Math.min(4,scale*factor)), ratio=next/scale;
-    x=anchorX+(x-anchorX)*ratio;
-    y=anchorY+(y-anchorY)*ratio;
+    x=anchorX+(x-anchorX)*ratio+panX;
+    y=anchorY+(y-anchorY)*ratio+panY;
     scale=next;
     paint();
   }
@@ -82,28 +90,44 @@ function bindAtlasNavigation(viewport,controls) {
     zoom(Math.exp(-delta*.0018),event.clientX-rect.left-rect.width/2,event.clientY-rect.top-rect.height/2);
   },{passive:false});
   viewport.addEventListener('pointerdown',event=>{
-    if(event.button!==0||!event.isPrimary) return;
-    suppressClick=false;
-    drag={id:event.pointerId,startX:event.clientX,startY:event.clientY,x,y};
+    if(event.button!==0||pointers.size>=2||(!event.isPrimary&&event.pointerType!=='touch')) return;
+    if(!pointers.size) suppressClick=false;
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(pointers.size===2) {
+      suppressClick=true;
+      for(const id of pointers.keys()) viewport.setPointerCapture(id);
+    }
   });
   viewport.addEventListener('pointermove',event=>{
-    if(drag?.id!==event.pointerId) return;
-    const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
-    if(!suppressClick&&Math.hypot(dx,dy)<5) return;
+    const point=pointers.get(event.pointerId);
+    if(!point) return;
+    const dx=event.clientX-point.x,dy=event.clientY-point.y;
+    if(!suppressClick&&Math.hypot(dx,dy)<(event.pointerType==='touch'?2:5)) return;
     if(!suppressClick) viewport.setPointerCapture(event.pointerId);
     suppressClick=true;
     viewport.classList.add('dragging');
-    x=drag.x+dx;y=drag.y+dy;
-    paint();
+    if(pointers.size===2) {
+      const other=[...pointers.values()].find(value=>value!==point);
+      const before=Math.hypot(point.x-other.x,point.y-other.y);
+      const after=Math.hypot(event.clientX-other.x,event.clientY-other.y);
+      const rect=viewport.getBoundingClientRect();
+      const anchorX=(point.x+other.x)/2-rect.left-rect.width/2;
+      const anchorY=(point.y+other.y)/2-rect.top-rect.height/2;
+      zoom(before>0?after/before:1,anchorX,anchorY,dx/2,dy/2);
+    } else {
+      x+=dx;y+=dy;paint();
+    }
+    point.x=event.clientX;point.y=event.clientY;
   });
   function stopDrag(event) {
-    if(drag?.id!==event.pointerId) return;
-    drag=null;
-    viewport.classList.remove('dragging');
+    pointers.delete(event.pointerId);
+    if(!pointers.size) viewport.classList.remove('dragging');
   }
   viewport.addEventListener('pointerup',stopDrag);
   viewport.addEventListener('pointercancel',stopDrag);
-  viewport.addEventListener('lostpointercapture',stopDrag);
+  viewport.addEventListener('lostpointercapture',event=>{
+    if(event.target===viewport) stopDrag(event);
+  });
   viewport.addEventListener('pointerleave',event=>{
     if(!viewport.hasPointerCapture(event.pointerId)) stopDrag(event);
   });
