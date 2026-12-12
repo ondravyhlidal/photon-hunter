@@ -214,7 +214,7 @@ export function renderCombat(main,region,state) {
     <header class="flight-top">
       <div class="mission-strip"><span>${region.name} · Bortle ${bortleLevel(state.bortle)}</span><h1 id="mission-title">${region.mission}</h1></div>
       <div class="flight-rack">
-        <div class="metric flight-power"><small id="battery-label">BATTERY</small><strong id="charge"></strong><small title="${power.name}">${power.name}</small><progress id="battery-bar" aria-label="Battery charge"></progress>
+        <div class="metric flight-power"><small id="battery-label">BATTERY</small><strong id="charge"></strong><small title="${power.name}">${power.name}</small>
           ${shieldSlots.map(shield=>{
             const installed=shields.some(equipment=>equipment.id===shield.id);
             return `<div class="shield-slot"${installed?'':' aria-hidden="true"'}>
@@ -240,7 +240,14 @@ export function renderCombat(main,region,state) {
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
-        <div class="boss" hidden><span></span><progress aria-label="Boss health"></progress></div>
+        <div class="arena-meter arena-battery">
+          <progress id="battery-bar" aria-label="Player battery charge" value="1"></progress>
+          <span id="battery-percent" aria-hidden="true">100%</span>
+        </div>
+        <div class="arena-meter arena-boss" hidden>
+          <progress aria-label="Boss battery"></progress>
+          <span></span>
+        </div>
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
@@ -252,12 +259,12 @@ export function renderCombat(main,region,state) {
       </div></div>
     </footer>
   </section>`;
-  const refs=Object.fromEntries(['charge','battery-label','battery-bar','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','flight-time','flight-level','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
+  const refs=Object.fromEntries(['charge','battery-label','battery-bar','battery-percent','mission-wallet','xp-bar','filter','exposure-readout','exposure-meter','guiding-state','wave','flight-time','flight-level','combat-toast','pause-overlay'].map(id=>[id,main.querySelector('#'+id)]));
   const shieldMeters=shields.map(shield=>({
     label:main.querySelector(`#${shield.meter}-label`),
     progress:main.querySelector(`#${shield.meter}-meter`)
   }));
-  const boss=main.querySelector('.boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
+  const boss=main.querySelector('.arena-boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   let shownPosition;
@@ -265,6 +272,7 @@ export function renderCombat(main,region,state) {
   function hud(frame) {
     const xp=experience(state.xp);
     refs['battery-bar'].max=frame.maximum;refs['battery-bar'].value=frame.battery;
+    text(refs['battery-percent'],`${Math.ceil(frame.battery/frame.maximum*100)}%`);
     text(refs['battery-label'],frame.motion?'BATTERY · '+frame.motion.toUpperCase():'BATTERY');
     text(refs.charge,`${Math.ceil(frame.battery)} / ${frame.maximum}`);
     frame.shields.forEach((shield,index)=>{
@@ -293,7 +301,7 @@ export function renderCombat(main,region,state) {
     text(refs['combat-toast'],frame.toast);
     boss.hidden=!frame.boss;
     if(frame.boss) {
-      text(bossName,region.boss.name);
+      text(bossName,`${region.boss.name} · ${Math.ceil(frame.boss.hp/frame.boss.maxHp*100)}%`);
       bossBar.max=frame.boss.maxHp;bossBar.value=frame.boss.hp;
     }
   }
@@ -313,6 +321,7 @@ export function renderCombat(main,region,state) {
     pauseButton.style.visibility='hidden';
     if(!success) {
       refs['battery-bar'].value=0;
+      text(refs['battery-percent'],'0%');
       text(refs.charge,`0 / ${refs['battery-bar'].max}`);
     }
     const arena=main.querySelector('.arena');

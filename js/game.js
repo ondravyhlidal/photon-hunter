@@ -1,5 +1,5 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
-import {enemies} from './enemies.js';
+import {enemies} from './enemies.js?v=3';
 import {bortleLevel,defaultBortle} from './campaign.js';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
 
@@ -19,8 +19,11 @@ const faultTypes=[
 ];
 
 export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
-  const difficulty=bortleLevel(bortle)-defaultBortle;
-  const enemyHealth=1+difficulty*.065, enemyDamage=1+difficulty*.085;
+  const bortleClass=bortleLevel(bortle);
+  const difficulty=bortleClass-defaultBortle;
+  const highBortle=Math.max(0,difficulty)/4;
+  const enemyHealth=1+difficulty*.065+highBortle**2*.79;
+  const enemyDamage=1+difficulty*.085+highBortle**2*.50;
   const width=1000,height=600;
   const ctx=canvas.getContext('2d');
   const sky=document.createElement('canvas');
@@ -147,7 +150,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const maxHp=def.hp*(elite?4.7:1)*enemyHealth;
     for(let i=0;i<(elite?1:def.count);i++) {
       units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
-        size:def.size*(elite?1.35:1),phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite,trail:def.trailColor?[]:null});
+        size:def.size*(elite?1.35:1),dodgeUntil:0,dodgeReadyAt:0,phase:Math.random()*tau,fire:1+i*.12,angle:0,shield:def.shield,elite,trail:def.trailColor?[]:null});
     }
   }
   function updateWaves() {
@@ -314,7 +317,43 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function soundEnemy(cue,enemy,range) {
     audio.enemy(cue,enemy.elite?'boss':enemy.kind,range,(enemy.x-player.x)/400);
   }
+  function dodgeHeading(enemy,heading,pace,playerShots) {
+    if(time<enemy.dodgeUntil) return enemy.dodgeHeading;
+    if(time<enemy.dodgeReadyAt) return null;
+
+    const vx=Math.cos(heading)*pace, vy=Math.sin(heading)*pace;
+    let threat, soonest=.36;
+    for(const shot of playerShots) {
+      const dx=enemy.x-shot.x, dy=enemy.y-shot.y;
+      const relativeX=shot.vx-vx, relativeY=shot.vy-vy;
+      const speedSquared=relativeX**2+relativeY**2;
+      if(speedSquared<1) continue;
+      const arrival=(dx*relativeX+dy*relativeY)/speedSquared;
+      if(arrival<.04||arrival>=soonest||arrival>=shot.life) continue;
+      const missX=dx-relativeX*arrival, missY=dy-relativeY*arrival;
+      if(Math.hypot(missX,missY)>enemy.size+shot.radius+5) continue;
+      threat={shot,missX,missY};
+      soonest=arrival;
+    }
+    if(!threat) return null;
+
+    const sideAngle=Math.atan2(threat.shot.vy,threat.shot.vx)+Math.PI/2;
+    const nx=Math.cos(sideAngle), ny=Math.sin(sideAngle);
+    const offset=threat.missX*nx+threat.missY*ny;
+    let side=Math.sign(offset)||(enemy.phase<Math.PI?1:-1);
+    const step=Math.max(150,pace*1.35)*.24;
+    const room=sign=>{
+      const dx=nx*step*sign, dy=ny*step*sign;
+      return Math.hypot(clamp(enemy.x+dx,18,width-18)-enemy.x,clamp(enemy.y+dy,18,height-18)-enemy.y);
+    };
+    if(room(side)<step*.6&&room(-side)>room(side)) side=-side;
+    enemy.dodgeHeading=sideAngle+(side<0?Math.PI:0);
+    enemy.dodgeUntil=time+.24;
+    enemy.dodgeReadyAt=time+1.55-(bortleClass-3)*.10;
+    return enemy.dodgeHeading;
+  }
   function moveEnemies(dt) {
+    const playerShots=bortleClass>=3?shots.filter(shot=>!shot.hostile):[];
     let nearestMover, nearestRange=Infinity;
     for(const enemy of units) {
       const {def,kind}=enemy;
@@ -327,6 +366,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
         const orbit=kind==='boss'?230:kind==='cloud'?190:175;
         if(range<orbit) heading+=range<orbit*.63?2.45:1.6;
         if(kind==='boss'&&enemy.hp<enemy.maxHp*.36) pace*=1.35;
+      }
+      if(bortleClass>=def.dodgeAt) {
+        const dodge=dodgeHeading(enemy,heading,pace,playerShots);
+        if(dodge!==null) {
+          heading=dodge;
+          pace=Math.max(150,pace*1.35);
+        }
       }
       enemy.vx=Math.cos(heading)*pace;
       enemy.vy=Math.sin(heading)*pace;

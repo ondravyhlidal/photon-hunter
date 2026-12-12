@@ -371,3 +371,38 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 
 #mute { white-space: nowrap; }
 .combat-toolbar [data-action="mute-flight"] { white-space: nowrap; }
+
+.arena-meter {
+  --meter-color: #9de0df;
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+  color: var(--meter-color);
+}
+.arena-meter[hidden] { display: none; }
+.arena-battery { left: 0; }
+.arena-boss { --meter-color: #f987a5; right: 0; flex-direction: row-reverse; }
+.arena-meter progress {
+  display: block;
+  width: 7px;
+  height: 100%;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  appearance: none;
+  border: 0;
+  background: #101927a8;
+  color: var(--meter-color);
+}
+.arena-meter progress::-webkit-progress-bar { background: transparent; }
+.arena-meter progress::-webkit-progress-value { background: var(--meter-color); opacity: .8; }
+.arena-meter progress::-moz-progress-bar { background: var(--meter-color); opacity: .8; }
+.arena-meter span {
+  margin-top: 4px;
+  padding: 3px 4px;
+  background: #0b1423c9;
+  font: 10px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
