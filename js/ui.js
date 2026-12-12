@@ -430,7 +430,7 @@ export function renderCombat(main,region,state) {
     <div class="arena-stage">
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
-        <div class="touch-area touch-move" data-flight-pad="move" role="group" aria-label="Drag to move"><span class="touch-knob"></span><span class="touch-label">DRAG TO MOVE</span></div>
+        <div class="touch-area touch-move" data-flight-pad="move" role="group" aria-label="Slide up to slew toward aim, down to slew away, or sideways to dither"><span class="touch-knob"></span><span class="touch-label">↑ TOWARD · ↓ AWAY · ↔ DITHER</span></div>
         <div class="touch-area touch-turn" data-flight-pad="aim" role="group" aria-label="Hold to expose, slide vertically to align, release to shoot"><span class="touch-label">SLIDE TO ALIGN · HOLD TO EXPOSE · RELEASE TO SHOOT</span></div>
         <div class="arena-meter arena-battery">
           <progress id="battery-bar" aria-label="Player battery charge" value="1"></progress>

@@ -229,7 +229,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
         contact.y=event.clientY;
         if(!delta||fault?.blocksMount) return;
         target=null;
-        const angle=(input.aimAngle??player.angle)+delta*.018;
+        const angle=(input.aimAngle??player.angle)+delta*.030;
         input.aimAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
       },
       release:queueExposure,
@@ -381,8 +381,9 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   }
   function movePlayer(dt) {
     const pressed=(a,b)=>Number(!fault?.blocksMount&&(input.keys.has(a)||input.keys.has(b)));
-    const forward=pressed('w','arrowup')-pressed('s','arrowdown');
-    const dither=pressed('d','arrowright')-pressed('a','arrowleft');
+    const thumbMoving=!fault?.blocksMount&&(input.touchX||input.touchY);
+    const forward=thumbMoving?-input.touchY:pressed('w','arrowup')-pressed('s','arrowdown');
+    const dither=thumbMoving?input.touchX:pressed('d','arrowright')-pressed('a','arrowleft');
     if(target?.hp<=0) target=null;
     if(target&&cloudBlocksSight(player,target)) {
       target=null;
@@ -390,10 +391,9 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     }
     const aim=target??input.pointer;
     const bearing=!target&&input.aimAngle!==null?input.aimAngle:distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
-    const scale=speed/(Math.hypot(forward,dither)||1);
-    const thumbMoving=!fault?.blocksMount&&(input.touchX||input.touchY);
-    const vx=thumbMoving?input.touchX*speed:(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
-    const vy=thumbMoving?input.touchY*speed:(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
+    const scale=speed/Math.max(1,Math.hypot(forward,dither));
+    const vx=(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
+    const vy=(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
     const acceleration=mount.acceleration*dt/(1+mass*.06);
     const changeX=vx-player.vx, changeY=vy-player.vy;
     const change=Math.hypot(changeX,changeY);
@@ -412,7 +412,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     const aligning=fault?.kind==='flip'||Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
-    if(moving&&(forward||thumbMoving)) motion='Slewing';
+    if(moving&&forward) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
     player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
