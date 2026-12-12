@@ -10,9 +10,11 @@ const angleTo=(a,b) => Math.atan2(b.y-a.y,b.x-a.x);
 const turn=(from,to,max) => from+clamp(Math.atan2(Math.sin(to-from),Math.cos(to-from)),-max,max);
 const keysForGame = new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','g','1','2','3','4','5','escape','p']);
 const randomInterval=(min,max)=>min+Math.random()*(max-min);
+const flipTime=.85;
 const stackingDuration=10;
 const stackingDamage=1.5;
 const faultTypes=[
+  {kind:'flip',duration:1.15,blocksMount:true,blocksExposure:true,notice:'Meridian flip · Rotating 180°',cleared:'Meridian flip complete'},
   {kind:'mount-usb',duration:2.2,blocksMount:true,notice:'Mount USB disconnected · Steering offline',cleared:'Mount USB reconnected'},
   {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Shooting offline · Loose photons lost',cleared:'Camera USB reconnected'}
 ];
@@ -236,6 +238,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function updateFault() {
     if(fault) {
+      if(fault.kind==='flip') player.angle=fault.angle+Math.PI*Math.min(1,(time-fault.start)/flipTime);
       if(time>=fault.ends) {
         message(fault.cleared);
         fault=null;
@@ -245,7 +248,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     }
     if(time<nextFaultAt) return;
     const type=faultTypes[Math.floor(Math.random()*faultTypes.length)];
-    fault={...type,ends:time+type.duration};
+    fault={...type,start:time,ends:time+type.duration,angle:player.angle};
     if(type.kind==='camera-usb') {
       for(let i=drops.length-1;i>=0;i--) {
         if(drops[i].kind==='photon') drops.splice(i,1);
@@ -285,7 +288,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       desired=angleTo(player,{x:target.x+(target.vx??0)*travel,y:target.y+(target.vy??0)*travel});
     }
     const angle=fault?.blocksMount?player.angle:turn(player.angle,desired,dt*mount.slew);
-    const aligning=Math.abs(angle-player.angle)>1e-6;
+    const aligning=fault?.kind==='flip'||Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
     if(moving&&forward) motion='Slewing';

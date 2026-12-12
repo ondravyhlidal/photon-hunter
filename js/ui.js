@@ -209,7 +209,9 @@ function flightWheel(loadout) {
   </aside>`;
 }
 
-const usbWarnings=[
+const faultWarnings=[
+  {kind:'flip', title:'Meridian flip', detail:'Rotating 180° · Steering and shooting paused',
+    icon:'<path d="M21 11a9 9 0 0 0-15-6L3 8m0-5v5h5m-5 5a9 9 0 0 0 15 6l3-3m0 5v-5h-5"/><path d="m9 15 6-6"/>'},
   {kind:'mount-usb', title:'Mount USB disconnected', detail:'Steering offline',
     icon:'<path d="m5 7 11 4 2-5L7 2ZM11 9v5m0 0-5 7m5-7 5 7"/>'},
   {kind:'camera-usb', title:'Camera USB disconnected', detail:'Shooting offline · Loose photons lost',
@@ -261,9 +263,9 @@ export function renderCombat(main,region,state) {
           <progress aria-label="Boss battery"></progress>
           <span></span>
         </div>
-        ${usbWarnings.map(({kind,title,detail,icon})=>`
-          <div class="usb-warning" data-usb-fault="${kind}" aria-hidden="true" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}<path d="m18 15 5 5m0-5-5 5"/></svg>
+        ${faultWarnings.map(({kind,title,detail,icon})=>`
+          <div class="fault-warning" data-flight-fault="${kind}" aria-hidden="true" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}${kind==='flip'?'':'<path d="m18 15 5 5m0-5-5 5"/>'}</svg>
             <div><strong>${title}</strong><span>${detail}</span></div>
           </div>`).join('')}
         <div class="stacking-hud" hidden><span>STACKING · +50% DAMAGE</span> <span class="stacking-time"></span></div>
@@ -285,7 +287,7 @@ export function renderCombat(main,region,state) {
     progress:main.querySelector(`#${shield.meter}-meter`)
   }));
   const boss=main.querySelector('.arena-boss'), bossName=boss.querySelector('span'), bossBar=boss.querySelector('progress');
-  const usbAlerts=main.querySelectorAll('[data-usb-fault]');
+  const faultAlerts=main.querySelectorAll('[data-flight-fault]');
   const wheelPositions=main.querySelectorAll('[data-wheel-position]');
   const pauseButton=main.querySelector('.combat-toolbar [data-action="pause"]');
   const announcement=main.querySelector('.mission-announcement');
@@ -337,7 +339,7 @@ export function renderCombat(main,region,state) {
     text(refs.wave,`${frame.wave} / ${region.waves.length}`);
     text(refs['flight-time'],formatTime(frame.time));
     text(refs['combat-toast'],frame.toast);
-    for(const alert of usbAlerts) alert.hidden=alert.dataset.usbFault!==frame.faultKind;
+    for(const alert of faultAlerts) alert.hidden=alert.dataset.flightFault!==frame.faultKind;
     boss.hidden=!frame.boss;
     if(frame.boss) {
       text(bossName,`${region.boss.name} · ${Math.ceil(frame.boss.hp/frame.boss.maxHp*100)}%`);
@@ -353,7 +355,7 @@ export function renderCombat(main,region,state) {
   function results(success,stats,animate) {
     stacking.hidden=true;
     announcement.replaceChildren();
-    for(const alert of usbAlerts) alert.hidden=true;
+    for(const alert of faultAlerts) alert.hidden=true;
     boss.hidden=true;
     text(refs['battery-label'],'BATTERY');
     refs['exposure-meter'].value=0;

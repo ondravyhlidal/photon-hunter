@@ -407,7 +407,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   font-variant-numeric: tabular-nums;
 }
 
-.usb-warning {
+.fault-warning {
   position: absolute;
   top: 28px;
   left: 50%;
@@ -424,8 +424,8 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   color: #ffe3db;
   pointer-events: none;
 }
-.usb-warning[hidden] { display: none; }
-.usb-warning svg {
+.fault-warning[hidden] { display: none; }
+.fault-warning svg {
   flex: 0 0 auto;
   width: clamp(46px,6vw,68px);
   height: auto;
@@ -434,18 +434,28 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   border: 1px solid #b76357;
   background: #351c20;
 }
-.usb-warning strong {
+.fault-warning[data-flight-fault="flip"] {
+  border-color: #e6b781;
+  background: #261e16;
+  color: #ffecd2;
+}
+.fault-warning[data-flight-fault="flip"] svg {
+  color: #ffd298;
+  border-color: #ad8151;
+  background: #382818;
+}
+.fault-warning strong {
   display: block;
   font-size: clamp(15px,2.1vw,22px);
   line-height: 1.15;
 }
-.usb-warning span {
+.fault-warning span {
   display: block;
   margin-top: 3px;
   font: clamp(10px,1.3vw,13px)/1.3 var(--mono);
   color: #ffd1c4;
 }
-.flight-layout:has(.usb-warning:not([hidden])) #combat-toast {
+.flight-layout:has(.fault-warning:not([hidden])) #combat-toast {
   contain: inline-size;
   white-space: nowrap;
   overflow: hidden;
