@@ -199,7 +199,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   }
   const resetPads=[];
   if(touchControls) {
-    const {root,move,aim,expose}=touchControls;
+    const {root,move,aim}=touchControls;
     const knob=move.querySelector('.touch-knob');
     resetPads.push(bindTouch(move,{
       start(contact) {
@@ -223,6 +223,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
       }
     }));
     resetPads.push(bindTouch(aim,{
+      start:({id})=>beginExposure(id),
       move(event,contact) {
         const delta=event.clientY-contact.y;
         contact.y=event.clientY;
@@ -230,10 +231,9 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
         target=null;
         const angle=(input.aimAngle??player.angle)+delta*.018;
         input.aimAngle=Math.atan2(Math.sin(angle),Math.cos(angle));
-      }
-    }));
-    resetPads.push(bindTouch(expose,{
-      start:({id})=>beginExposure(id),release:queueExposure,clear:cancelExposure
+      },
+      release:queueExposure,
+      clear:cancelExposure
     }));
     listen(root,'click',event=>{
       const button=event.target.closest('button');

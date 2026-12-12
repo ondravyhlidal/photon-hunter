@@ -431,7 +431,7 @@ export function renderCombat(main,region,state) {
       <div class="arena">
         <canvas aria-label="Combat arena"></canvas>
         <div class="touch-area touch-move" data-flight-pad="move" role="group" aria-label="Drag to move"><span class="touch-knob"></span><span class="touch-label">DRAG TO MOVE</span></div>
-        <div class="touch-area touch-turn" data-flight-pad="aim" role="group" aria-label="Slide up or down to rotate"><span class="touch-label">↑ SLIDE TO TURN ↓</span></div>
+        <div class="touch-area touch-turn" data-flight-pad="aim" role="group" aria-label="Hold to expose, slide vertically to align, release to shoot"><span class="touch-label">SLIDE TO ALIGN · HOLD TO EXPOSE · RELEASE TO SHOOT</span></div>
         <div class="arena-meter arena-battery">
           <progress id="battery-bar" aria-label="Player battery charge" value="1"></progress>
           <span id="battery-percent" aria-hidden="true">100%</span>
@@ -457,9 +457,8 @@ export function renderCombat(main,region,state) {
       <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'Sound off':'Sound on'}</button>
       <button class="secondary" data-action="pause">Pause</button>
     </aside>
-    <aside class="touch-fire-rail" aria-label="Exposure and filters">
+    <aside class="touch-filter-rail" aria-label="Filter controls">
       ${wheel?`<div class="touch-filters" aria-label="Filter slots">${wheelFilters(loadout).map((filter,index)=>`<button type="button" class="secondary" data-flight-filter="${index}" data-wheel-position="${index}" aria-label="Filter slot ${index+1}${filter?', '+filter.name:''}"${filter?'':' disabled'}>${index+1}</button>`).join('')}</div>`:''}
-      <button type="button" class="touch-expose secondary" aria-label="Hold to expose, release to shoot"><span>Expose</span><small>Hold · Release</small></button>
     </aside>
     <div class="rotate-flight"><h2>Rotate to landscape</h2><p>The mission waits while your phone is upright.</p>
       <button class="secondary" data-screen="campaign">Sky Atlas</button></div>
@@ -588,7 +587,7 @@ export function renderCombat(main,region,state) {
   alignInstruments();
   const observer=new ResizeObserver(alignInstruments);
   observer.observe(arena,{box:'border-box'});
-  const touchControls={root:layout,move:layout.querySelector('[data-flight-pad="move"]'),aim:layout.querySelector('[data-flight-pad="aim"]'),expose:layout.querySelector('.touch-expose')};
+  const touchControls={root:layout,move:layout.querySelector('[data-flight-pad="move"]'),aim:layout.querySelector('[data-flight-pad="aim"]')};
   return {canvas:arena.querySelector('canvas'),touchControls,hud,pause,results,dispose(){observer.disconnect();}};
 }
 function formatTime(seconds) {

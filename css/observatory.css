@@ -622,7 +622,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .atlas-target-label { font-size: 8px; }
 }
 
-.touch-area,.touch-tools,.touch-fire-rail,.rotate-flight { display: none; }
+.touch-area,.touch-tools,.touch-filter-rail,.rotate-flight { display: none; }
 @media (pointer: coarse) {
   .hero .controls { display: none; }
 }
@@ -634,7 +634,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 @media (pointer: coarse) and (orientation: landscape) {
   .combat-mode .flight-layout {
     grid-template-columns: minmax(52px,8vw) minmax(0,1fr) minmax(58px,9vw);
-    grid-template-areas: "tools stage fire";
+    grid-template-areas: "tools stage filters";
     grid-template-rows: minmax(0,1fr);
     gap: 4px;
     padding: max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right))
@@ -648,15 +648,15 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .touch-tools,.touch-fire-rail {
+  .touch-tools,.touch-filter-rail {
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 5px;
   }
   .touch-tools { grid-area: tools; }
-  .touch-fire-rail { grid-area: fire; justify-content: space-between; }
-  .touch-tools button,.touch-fire-rail button {
+  .touch-filter-rail { grid-area: filters; justify-content: start; }
+  .touch-tools button,.touch-filter-rail button {
     min-height: 36px;
     padding: 3px;
     font-size: 10px;
@@ -670,20 +670,6 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   }
   .touch-filters button { min-height: 34px; }
   .touch-filters button:disabled { opacity: .4; }
-  .touch-fire-rail .touch-expose {
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 3px;
-    min-height: 64px;
-    margin-top: auto;
-    margin-bottom: 12px;
-    border-color: #b8865e;
-    color: #ffe0bb;
-    touch-action: none;
-    user-select: none;
-  }
-  .touch-expose small { font-size: 8px; }
   .touch-area {
     position: absolute;
     top: 0;
@@ -699,6 +685,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .touch-label {
     display: none;
     padding: 4px;
+    text-align: center;
     background: #10202bbd;
     color: #dcf4f4;
     font: 10px var(--mono);
@@ -718,7 +705,7 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
     pointer-events: none;
   }
   .show-touch-guides .touch-move.engaged .touch-knob { display: block; }
-  .flight-ended :is(.touch-tools,.touch-fire-rail) { visibility: hidden; }
+  .flight-ended :is(.touch-tools,.touch-filter-rail) { visibility: hidden; }
 }
 
 .sector-dialog .sector-missions li {
