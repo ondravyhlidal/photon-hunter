@@ -333,7 +333,10 @@ function flightWheel(loadout) {
   };
   return `<aside class="flight-wheel" aria-label="Filter wheel">
     <div class="wheel-face" aria-hidden="true">${positions.map(position).join('')}</div>
-    <div><h2>${byId[loadout.wheels].name} · Number keys</h2><ul>${positions.map((filter,index)=>`<li data-wheel-position="${index}" style="--slot-color:${filter?.color??'#6e7890'}"><kbd>${index+1}</kbd><span title="${filter?.name??'Unassigned'}">${filter?.name??'Unassigned'}</span></li>`).join('')}</ul></div>
+    <div><h2>${byId[loadout.wheels].name}<span class="keyboard-hint"> · Number keys</span></h2>
+      <ul class="wheel-legend">${positions.map((filter,index)=>`<li data-wheel-position="${index}" style="--slot-color:${filter?.color??'#6e7890'}"><kbd>${index+1}</kbd><span title="${filter?.name??'Unassigned'}">${filter?.name??'Unassigned'}</span></li>`).join('')}</ul>
+      <div class="touch-filters">${positions.map((filter,index)=>`<button type="button" class="secondary" data-flight-filter="${index}" data-wheel-position="${index}" aria-label="Filter slot ${index+1}${filter?', '+filter.name:''}"${filter?'':' disabled'}>${index+1}</button>`).join('')}</div>
+    </div>
   </aside>`;
 }
 
@@ -401,9 +404,21 @@ export function renderCombat(main,region,state) {
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
       </div>
     </div>
+    <div class="touch-station touch-station-move">
+      <div class="touch-pad" data-flight-pad="move" role="group" aria-label="Movement thumbstick"><span class="touch-knob"></span></div>
+      <span>MOVE</span>
+    </div>
+    <div class="touch-station touch-station-aim">
+      <div class="touch-pad" data-flight-pad="aim" role="group" aria-label="Aim and exposure thumbstick"><span class="touch-knob"></span></div>
+      <span>AIM / SHOOT</span>
+    </div>
     <footer class="flight-footer">
       <div id="combat-toast" class="toast" role="status"></div>
-      <div class="combat-toolbar">${controls}<div class="actions">
+      <div class="combat-toolbar">${controls}
+        <p class="touch-flight-hint">Drag to aim · Hold to expose · Release to shoot<span class="rotate-hint"> · Rotate for a larger field</span></p>
+        <div class="actions">
+        ${byId[loadout.mounts].auto?'<button type="button" class="secondary touch-action" data-touch-action="goto">GoTo</button>':''}
+        ${loadout.accessories.includes('guide')?'<button type="button" class="secondary touch-action" data-touch-action="guide">Guiding</button>':''}
         <button class="secondary" data-action="mute-flight" aria-label="Toggle sound" aria-pressed="${state.mute}">${state.mute?'Sound off':'Sound on'}</button>
         <button class="secondary" data-action="pause">Pause</button>
       </div></div>
@@ -481,6 +496,7 @@ export function renderCombat(main,region,state) {
     else pauseButton.focus({preventScroll:true});
   }
   function results(success,stats,animate) {
+    layout.classList.add('flight-ended');
     stacking.hidden=true;
     announcement.replaceChildren();
     for(const alert of faultAlerts) alert.hidden=true;
@@ -524,7 +540,8 @@ export function renderCombat(main,region,state) {
   alignInstruments();
   const observer=new ResizeObserver(alignInstruments);
   observer.observe(arena,{box:'border-box'});
-  return {canvas:arena.querySelector('canvas'),hud,pause,results,dispose(){observer.disconnect();}};
+  const touchControls={root:layout,move:layout.querySelector('[data-flight-pad="move"]'),aim:layout.querySelector('[data-flight-pad="aim"]')};
+  return {canvas:arena.querySelector('canvas'),touchControls,hud,pause,results,dispose(){observer.disconnect();}};
 }
 function formatTime(seconds) {
   return `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;

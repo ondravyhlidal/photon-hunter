@@ -19,7 +19,7 @@ const faultTypes=[
   {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Shooting offline · Loose photons lost',cleared:'Camera USB reconnected'}
 ];
 
-export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
+export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchControls) {
   const bortleClass=bortleLevel(bortle);
   const difficulty=bortleClass-defaultBortle;
   const highBortle=Math.max(0,difficulty)/4;
@@ -39,7 +39,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   const calibration=processingItems(loadout).includes('dark-calibration')?byId['dark-calibration'].reduction:0;
   const maximum=powerFor(loadout).capacity;
   const player={x:width/2,y:height/2,vx:0,vy:0,angle:0,battery:maximum,shieldFlash:0,shieldColor:null,invulnerable:0,cooldown:0,cloud:0};
-  const input={keys:new Set(), pointer:{x:width*.78,y:height/2}};
+  const input={keys:new Set(),touchX:0,touchY:0,aimAngle:null,pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];
   const listeners=new AbortController();
   const listen=(target,type,fn) => target.addEventListener(type,fn,{signal:listeners.signal});
@@ -100,6 +100,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(finished) return;
     paused=force??!paused;
     input.keys.clear();exposure=null;pendingExposure=null;
+    for(const reset of resetPads) reset();
     audio.setPaused(paused);
     callbacks.pause(paused);
   }
@@ -110,6 +111,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     input.pointer.y=(pointerPosition.y-rect.top)*height/rect.height;
   }
   function point(event) {
+    input.aimAngle=null;
     pointerPosition={x:event.clientX,y:event.clientY};
     alignPointer(canvas.getBoundingClientRect());
   }
@@ -127,22 +129,94 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     paintSky(sky,region.sectorId,width,height);
     draw();
   }
-  listen(canvas,'pointermove',point);
+  function beginExposure(pointerId) {
+    if(paused||finished||fault?.blocksExposure||exposure||pendingExposure) return false;
+    audio.wake();
+    exposure={pointerId,seconds:0,drift:0};
+    return true;
+  }
+  function queueExposure(pointerId) {
+    if(exposure?.pointerId!==pointerId) return;
+    pendingExposure={...exposure,filter:activeFilter};
+    exposure=null;
+  }
+  function cancelExposure(pointerId) {
+    if(exposure?.pointerId===pointerId) exposure=null;
+  }
+  listen(canvas,'pointermove',event=>{
+    if(event.pointerType!=='touch'||exposure?.pointerId===event.pointerId) point(event);
+  });
   listen(canvas,'pointerdown',event=>{
-    if(event.button!==0||paused||fault?.blocksExposure||exposure||pendingExposure) return;
-    event.preventDefault();point(event);audio.wake();
-    exposure={pointerId:event.pointerId,seconds:0,drift:0};
+    if(event.button!==0||!beginExposure(event.pointerId)) return;
+    event.preventDefault();point(event);
     canvas.setPointerCapture(event.pointerId);
   });
   listen(canvas,'pointerup',event=>{
     if(event.button!==0||exposure?.pointerId!==event.pointerId) return;
     point(event);
-    pendingExposure={...exposure,filter:activeFilter};
-    exposure=null;
+    queueExposure(event.pointerId);
   });
-  for(const type of ['pointercancel','lostpointercapture']) listen(canvas,type,event=>{
-    if(exposure?.pointerId===event.pointerId) exposure=null;
-  });
+  for(const type of ['pointercancel','lostpointercapture']) {
+    listen(canvas,type,event=>cancelExposure(event.pointerId));
+  }
+
+  function bindPad(pad,update,start,release,cancel) {
+    let pointerId=null, centerX,centerY,radius;
+    const knob=pad.querySelector('.touch-knob');
+    function move(event) {
+      if(event.pointerId!==pointerId||paused||finished) return;
+      const dx=event.clientX-centerX,dy=event.clientY-centerY;
+      const range=Math.hypot(dx,dy),scale=Math.min(1,radius/(range||1));
+      knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
+      const magnitude=clamp((range/radius-.14)/.86,0,1);
+      update(dx/(range||1)*magnitude,dy/(range||1)*magnitude);
+    }
+    function reset() {
+      const current=pointerId;
+      pointerId=null;
+      if(current!==null&&pad.hasPointerCapture(current)) pad.releasePointerCapture(current);
+      knob.style.transform='';
+      update(0,0);
+    }
+    listen(pad,'pointerdown',event=>{
+      if(event.button!==0||pointerId!==null||paused||finished) return;
+      event.preventDefault();
+      pointerId=event.pointerId;
+      const rect=pad.getBoundingClientRect();
+      centerX=rect.left+rect.width/2;centerY=rect.top+rect.height/2;
+      radius=Math.min(rect.width,rect.height)*.32;
+      pad.setPointerCapture(pointerId);
+      move(event);
+      start?.(pointerId);
+    });
+    listen(pad,'pointermove',move);
+    listen(pad,'pointerup',event=>{
+      if(event.pointerId!==pointerId) return;
+      move(event);
+      release?.(pointerId);
+      reset();
+    });
+    for(const type of ['pointercancel','lostpointercapture']) listen(pad,type,event=>{
+      if(event.pointerId!==pointerId) return;
+      cancel?.(pointerId);
+      reset();
+    });
+    return reset;
+  }
+  const resetPads=[];
+  if(touchControls) {
+    resetPads.push(bindPad(touchControls.move,(x,y)=>{input.touchX=x;input.touchY=y;}));
+    resetPads.push(bindPad(touchControls.aim,(x,y)=>{
+      if(x||y) input.aimAngle=Math.atan2(y,x);
+    },beginExposure,queueExposure,cancelExposure));
+    listen(touchControls.root,'click',event=>{
+      if(paused||finished) return;
+      const action=event.target.closest('button')?.dataset;
+      if(action?.touchAction==='guide') toggleGuiding();
+      if(action?.touchAction==='goto') toggleTarget();
+      if(action?.flightFilter!==undefined) selectFilter(Number(action.flightFilter));
+    });
+  }
   listen(window,'blur',()=>togglePause(true));
   listen(window,'keydown',event=>{
     const key=event.key.toLowerCase();
@@ -151,29 +225,38 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if((key==='escape'||key==='p')&&!event.repeat) {togglePause();return;}
     if(paused) return;
     input.keys.add(key);
-    if(key==='g'&&!event.repeat) {
-      if(!guideInstalled) {message('Fit autoguiding to stabilize long exposures.');return;}
-      guiding=!guiding;
-      message(guiding?'Guiding on':'Guiding off · Long exposures drift more');
-    }
-    if(key==='q'&&!event.repeat) {
-      if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
-      if(target) {target=null;message('Manual alignment restored.');return;}
-      const nearest=units.filter(unit=>unit.hp>0&&!cloudBlocksSight(player,unit)).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
-      if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
-      else message('GoTo · No targets in frame.');
-    }
+    if(key==='g'&&!event.repeat) toggleGuiding();
+    if(key==='q'&&!event.repeat) toggleTarget();
     const index=Number(key)-1;
-    if(!event.repeat&&Number.isInteger(index)) {
-      if(!positions.length) message('Fixed filter · Fit a wheel to switch in flight.');
-      else if(index>=positions.length) message('This wheel has no such position.');
-      else if(!positions[index]) message(`Position ${index+1} is empty.`);
-      else {
-        activePosition=index;
-        activeFilter=positions[index];
-      }
-    }
+    if(!event.repeat&&Number.isInteger(index)) selectFilter(index);
   });
+  function toggleGuiding() {
+    if(!guideInstalled) {message('Fit autoguiding to stabilize long exposures.');return;}
+    guiding=!guiding;
+    message(guiding?'Guiding on':'Guiding off · Long exposures drift more');
+  }
+  function aimPoint() {
+    if(input.aimAngle===null) return input.pointer;
+    return {x:clamp(player.x+Math.cos(input.aimAngle)*140,2,width-2),
+      y:clamp(player.y+Math.sin(input.aimAngle)*140,2,height-2)};
+  }
+  function toggleTarget() {
+    if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
+    if(target) {target=null;message('Manual alignment restored.');return;}
+    const aim=aimPoint();
+    const nearest=units.filter(unit=>unit.hp>0&&!cloudBlocksSight(player,unit)).sort((a,b)=>distance(a,aim)-distance(b,aim))[0];
+    if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
+    else message('GoTo · No targets in frame.');
+  }
+  function selectFilter(index) {
+    if(!positions.length) message('Fixed filter · Fit a wheel to switch in flight.');
+    else if(index>=positions.length) message('This wheel has no such position.');
+    else if(!positions[index]) message(`Position ${index+1} is empty.`);
+    else {
+      activePosition=index;
+      activeFilter=positions[index];
+    }
+  }
   listen(window,'keyup',event=>input.keys.delete(event.key.toLowerCase()));
 
   function spawn(kind,elite=false) {
@@ -269,10 +352,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       message('GoTo lost · Cloud in the line of sight');
     }
     const aim=target??input.pointer;
-    const bearing=distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
+    const bearing=!target&&input.aimAngle!==null?input.aimAngle:distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
     const scale=speed/(Math.hypot(forward,dither)||1);
-    const vx=(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
-    const vy=(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
+    const thumbMoving=!fault?.blocksMount&&(input.touchX||input.touchY);
+    const vx=thumbMoving?input.touchX*speed:(forward*Math.cos(bearing)-dither*Math.sin(bearing))*scale;
+    const vy=thumbMoving?input.touchY*speed:(forward*Math.sin(bearing)+dither*Math.cos(bearing))*scale;
     const acceleration=mount.acceleration*dt/(1+mass*.06);
     const changeX=vx-player.vx, changeY=vy-player.vy;
     const change=Math.hypot(changeX,changeY);
@@ -281,7 +365,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     player.vy+=changeY*blend;
     player.x=clamp(player.x+player.vx*dt,18,width-18);
     player.y=clamp(player.y+player.vy*dt,18,height-18);
-    let desired=distance(player,aim)<1e-6?bearing:angleTo(player,aim);
+    let desired=(!target&&input.aimAngle!==null)||distance(player,aim)<1e-6?bearing:angleTo(player,aim);
     if(target&&!guiding) desired+=Math.sin(time*9)*.13;
     if(target&&guiding) {
       const travel=distance(player,target)/(540+weapon.focal*.18);
@@ -291,7 +375,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const aligning=fault?.kind==='flip'||Math.abs(angle-player.angle)>1e-6;
     player.angle=angle;
     const moving=Math.hypot(player.vx,player.vy)>1e-6;
-    if(moving&&forward) motion='Slewing';
+    if(moving&&(forward||thumbMoving)) motion='Slewing';
     else if(moving&&dither) motion='Dithering';
     else if(!moving) motion=aligning?'Aligning':'';
     player.battery-=dt*(.03+(moving||aligning?mount.energy:0)+(target?.hp>0?.36:0)+drain+(guiding?byId.guide.energy:0));
@@ -559,6 +643,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function finish(success) {
     finished=true;
+    for(const reset of resetPads) reset();
     audio.stopMission();
     exposure=null;pendingExposure=null;
     if(success) {
@@ -597,7 +682,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       return;
     }
     ctx.strokeStyle=activeFilter.color;ctx.globalAlpha=.72;
-    ctx.beginPath();ctx.arc(input.pointer.x,input.pointer.y,9,0,tau);ctx.stroke();
+    const reticle=aimPoint();
+    ctx.beginPath();ctx.arc(reticle.x,reticle.y,9,0,tau);ctx.stroke();
     ctx.globalAlpha=1;
     if(target) {ctx.strokeStyle='#ffecae';ctx.strokeRect(target.x-23,target.y-23,46,46);}
   }

@@ -621,3 +621,86 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   .atlas-target { width: 21px; height: 21px; font-size: 12px; }
   .atlas-target-label { font-size: 8px; }
 }
+
+.touch-station,.touch-filters,.touch-action,.touch-flight-hint { display: none; }
+@media (pointer: coarse) {
+  .combat-mode .flight-layout {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-areas: "top top" "stage stage" "move aim" "foot foot";
+    grid-template-rows: auto minmax(74px,1fr) auto auto;
+  }
+  .combat-mode :is(.flight-top,.flight-footer) { width: 100%; }
+  .hero .controls,.combat-mode :is(.controls,.keyboard-hint,.flight-wheel .wheel-legend,.wheel-face) { display: none; }
+  .combat-mode .flight-rack { grid-auto-rows: 76px; }
+  .touch-station {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 5px;
+    color: var(--soft);
+    font: 700 10px var(--mono);
+  }
+  .touch-station-move { grid-area: move; }
+  .touch-station-aim { grid-area: aim; }
+  .touch-pad {
+    width: clamp(72px,24vmin,112px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border: 1px solid #618093;
+    border-radius: 50%;
+    background:
+      linear-gradient(#36586a,#36586a) center/1px 100% no-repeat,
+      linear-gradient(90deg,#36586a,#36586a) center/100% 1px no-repeat,
+      radial-gradient(circle,#172e3e 0 42%,#305268 43% 45%,#10202d 46%);
+    touch-action: none;
+    user-select: none;
+  }
+  .touch-knob {
+    width: 30%;
+    aspect-ratio: 1;
+    border: 1px solid #9de0df;
+    border-radius: 50%;
+    background: #244759;
+    pointer-events: none;
+  }
+  .touch-station-aim .touch-knob { border-color: #f2bf8e; background: #594133; }
+  .touch-flight-hint { display: block; font-size: 10px; line-height: 1.25; }
+  .touch-action { display: inline-block; }
+  .touch-filters { display: flex; flex-wrap: wrap; gap: 2px; }
+  .touch-filters button { min-width: 24px; min-height: 26px; padding: 2px; font-size: 10px; }
+  .touch-filters [aria-current="true"] { border-color: var(--cyan); color: var(--cyan); }
+  .touch-filters button:disabled { opacity: .45; }
+  .combat-mode .combat-toolbar button { min-height: 32px; }
+  .flight-ended .touch-station { visibility: hidden; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .combat-mode .flight-layout {
+    grid-template-columns: clamp(73px,17vmin,115px) minmax(0,1fr) clamp(73px,17vmin,115px);
+    grid-template-areas: "top top top" "move stage aim" "foot foot foot";
+    grid-template-rows: auto minmax(74px,1fr) auto;
+    padding-inline: max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));
+  }
+  .combat-mode .flight-rack {
+    grid-template-columns: minmax(0,1.1fr) minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1.25fr);
+    grid-auto-rows: 62px;
+  }
+  .combat-mode .flight-rack > :nth-child(n+3) { border-top: 0; }
+  .combat-mode .flight-rack > * + * { border-left: 1px solid #2a4154; }
+  .combat-mode .flight-status { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .combat-mode .flight-optics .camera-readout { display: none; }
+  .combat-mode .flight-power > small[title] { display: none; }
+  .combat-mode .mission-strip { flex-wrap: nowrap; gap: 6px; }
+  .touch-pad { width: min(100%,112px); }
+  .rotate-hint { display: none; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .combat-mode .flight-footer { position: relative; }
+  .combat-mode .flight-footer .toast {
+    position: absolute;
+    bottom: 100%;
+    margin: 0;
+    pointer-events: none;
+    text-shadow: 0 1px 3px #000;
+  }
+}
