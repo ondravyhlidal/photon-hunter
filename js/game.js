@@ -179,7 +179,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const along=.15+Math.random()*.7;
     const x=edge<2?edge*(width-60)+30:along*width;
     const y=edge>=2?(edge-2)*(height-60)+30:along*height;
-    const batteryMultiplier=elite?7.05:kind==='boss'?1.25:1;
+    const batteryMultiplier=elite?7.05*1.7:kind==='boss'?1.25*1.45:1;
     const maxHp=def.hp*batteryMultiplier*enemyHealth;
     for(let i=0;i<(elite?1:def.count);i++) {
       units.push({kind,def,hp:maxHp,maxHp,x:clamp(x+i*21,25,width-25),y:clamp(y+i*23,25,height-25),
@@ -354,12 +354,12 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function soundEnemy(cue,enemy,range) {
     audio.enemy(cue,enemy.elite?'boss':enemy.kind,range,(enemy.x-player.x)/400);
   }
-  function dodgeHeading(enemy,heading,pace,playerShots) {
+  function dodgeHeading(enemy,heading,pace,playerShots,isBoss) {
     if(time<enemy.dodgeUntil) return enemy.dodgeHeading;
     if(time<enemy.dodgeReadyAt) return null;
 
     const vx=Math.cos(heading)*pace, vy=Math.sin(heading)*pace;
-    let threat, soonest=.36;
+    let threat, soonest=isBoss?.48:.36;
     for(const shot of playerShots) {
       const dx=enemy.x-shot.x, dy=enemy.y-shot.y;
       const relativeX=shot.vx-vx, relativeY=shot.vy-vy;
@@ -378,22 +378,39 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const nx=Math.cos(sideAngle), ny=Math.sin(sideAngle);
     const offset=threat.missX*nx+threat.missY*ny;
     let side=Math.sign(offset)||(enemy.phase<Math.PI?1:-1);
-    const step=Math.max(150,pace*1.35)*.24;
+    const dodgeDuration=isBoss?.34:.24;
+    const step=dodgeSpeed(pace,isBoss)*dodgeDuration;
     const room=sign=>{
       const dx=nx*step*sign, dy=ny*step*sign;
       return Math.hypot(clamp(enemy.x+dx,18,width-18)-enemy.x,clamp(enemy.y+dy,18,height-18)-enemy.y);
     };
     if(room(side)<step*.6&&room(-side)>room(side)) side=-side;
     enemy.dodgeHeading=sideAngle+(side<0?Math.PI:0);
-    enemy.dodgeUntil=time+.24;
-    enemy.dodgeReadyAt=time+1.55-(bortleClass-3)*.10;
+    enemy.dodgeUntil=time+dodgeDuration;
+    enemy.dodgeReadyAt=time+(isBoss?2.45:1.55)-(bortleClass-3)*.10;
     return enemy.dodgeHeading;
+  }
+  function dodgeSpeed(pace,isBoss) {
+    return Math.max(isBoss?205:150,pace*1.35);
+  }
+  function bossHeading(enemy,aim,range,phase) {
+    const preferredRange=enemy.kind==='boss'?260:200;
+    const orbitSide=(enemy.phase<Math.PI?1:-1)*(phase===1?-1:1);
+    // Close in from a distance, circle at firing range, and peel away from a close pursuit.
+    const orbitAngle=clamp(Math.PI/2+(preferredRange-range)/90,.12,2.85);
+    const heading=aim+orbitSide*orbitAngle;
+    const edgeDistance=Math.min(enemy.x,width-enemy.x,enemy.y,height-enemy.y);
+    const inward=clamp((92-edgeDistance)/74,0,1)*1.3;
+    const center=angleTo(enemy,{x:width/2,y:height/2});
+    return Math.atan2(Math.sin(heading)+inward*Math.sin(center),Math.cos(heading)+inward*Math.cos(center));
   }
   function moveEnemies(dt) {
     const playerShots=bortleClass>=3?shots.filter(shot=>!shot.hostile):[];
     let nearestMover, nearestRange=Infinity;
     for(const enemy of units) {
       const {def,kind}=enemy;
+      const isBoss=enemy.elite||kind==='boss';
+      const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
       const range=distance(enemy,player), canSeePlayer=!cloudBlocksSight(enemy,player);
       if(canSeePlayer) {
         enemy.lastSeenX=player.x;
@@ -402,19 +419,21 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const aim=canSeePlayer?angleTo(enemy,player):Math.atan2(
         (enemy.lastSeenY??height/2)-enemy.y,(enemy.lastSeenX??width/2)-enemy.x);
       let heading=aim, pace=def.speed;
-      if(kind==='satellite') {
+      if(isBoss) {
+        heading=bossHeading(enemy,aim,range,phase);
+        pace=clamp(def.speed*.82,52,115)*(1+phase*.18);
+      } else if(kind==='satellite') {
         heading+=Math.sin(time*2.7+enemy.phase)*.85;
         if(range<130) heading+=1.75;
-      } else if (['hydrogen','oxygen','sulfur','boss','cloud'].includes(kind)) {
-        const orbit=kind==='boss'?230:kind==='cloud'?190:175;
+      } else if (['hydrogen','oxygen','sulfur','cloud'].includes(kind)) {
+        const orbit=kind==='cloud'?190:175;
         if(range<orbit) heading+=range<orbit*.63?2.45:1.6;
-        if(kind==='boss'&&enemy.hp<enemy.maxHp*.36) pace*=1.35;
       }
-      if(bortleClass>=def.dodgeAt) {
-        const dodge=dodgeHeading(enemy,heading,pace,playerShots);
+      if(bortleClass>=(isBoss?3:def.dodgeAt)) {
+        const dodge=dodgeHeading(enemy,heading,pace,playerShots,isBoss);
         if(dodge!==null) {
           heading=dodge;
-          pace=Math.max(150,pace*1.35);
+          pace=dodgeSpeed(pace,isBoss);
         }
       }
       enemy.vx=Math.cos(heading)*pace;
@@ -438,8 +457,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const fireInterval=enemy.elite?region.boss.fire:def.fire;
       if(!fireInterval) continue;
       enemy.fire-=dt;
-      if(enemy.fire>0) continue;
-      const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
+      if(enemy.fire>0||(isBoss&&time<enemy.dodgeUntil)) continue;
       if(!canSeePlayer&&(kind!=='boss'||phase===0)) {
         enemy.fire=0;
         continue;
