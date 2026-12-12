@@ -1,6 +1,6 @@
-import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js';
+import {bortleLevel,bortleLevels,randomBossDefeat,regions,unlocked} from './campaign.js?v=4';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js';
+import {currentRig,experience,rigCapacity,rigUnlockLevels} from './storage.js?v=4';
 import {paintCampaignMap,paintConstellation,paintSky} from './art.js';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {constellations} from './constellations.js';
@@ -32,7 +32,7 @@ export function renderCampaign(main,state,selected) {
     </div>
     <div class="cards">${regions.map(region=>`<article class="region ${selected===region.id?'selected':''}" style="--pin:${region.color}">
       <div class="region-top"><span class="region-icon" aria-hidden="true">${region.symbol}</span><div><div class="card-kicker">${region.difficulty}</div><h3>${region.name}</h3></div><span class="status" data-region-status="${status(region,state).toLowerCase()}">${status(region,state)}</span></div>
-      <p>${selected===region.id?region.mission+' · ':''}${region.description}</p>
+      <p>${selected===region.id?region.mission+' · ':''}${region.description} · XP through LVL ${region.maxXpLevel}</p>
       <div class="region-actions"><button class="secondary" data-guide="${region.id}" aria-haspopup="dialog" aria-label="Field guide for ${region.name}">Field guide</button>${unlocked(region,state)&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${selected===region.id?'primary':'secondary'}" data-launch="${region.id}" ${unlocked(region,state)?'':'disabled'}>${state.conquered.includes(region.id)?'Replay mission →':unlocked(region,state)?'Launch mission →':'Sector locked'}</button>`}</div>
     </article>`).join('')}</div>`+controls;
   paintCampaignMap(main.querySelector('.map-sky'),regions);
@@ -283,7 +283,7 @@ export function renderCombat(main,region,state) {
     text(refs['mission-wallet'],`✦ ${state.photons}`);
     text(refs['flight-level'],`LVL ${xp.level}`);
     refs['xp-bar'].max=xp.next||1;refs['xp-bar'].value=xp.next?xp.current:1;
-    refs['xp-bar'].title=xp.next?`${xp.current} / ${xp.next} XP`:'Max level';
+    refs['xp-bar'].title=xp.level>=region.maxXpLevel?`Mission XP cap · LVL ${region.maxXpLevel}`:`${xp.current} / ${xp.next} XP · Mission cap LVL ${region.maxXpLevel}`;
     refs.filter.style.color=frame.filter.color;refs.filter.title=frame.filter.name;text(refs.filter,frame.filter.name);
     refs['exposure-meter'].value=frame.exposure;
     const exposureLabel=frame.queued?'RELEASING':frame.exposure>=maxExposure?'EXPOSURE FULL':'EXPOSURE';

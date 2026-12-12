@@ -1,5 +1,5 @@
 import {byId,processingItems} from './equipment.js';
-import {bortleLevel,defaultBortle} from './campaign.js';
+import {bortleLevel,defaultBortle} from './campaign.js?v=4';
 
 const legacyKey = 'photon-hunter-v1';
 const playersKey = 'photon-hunter-players-v1';
@@ -119,6 +119,9 @@ export function save() {
   catch { return false; }
 }
 const thresholds = [0,80,200,370,580,830,1130,1490];
+export function cappedExperience(currentXp,earnedXp,maxLevel) {
+  return Math.min(earnedXp,Math.max(0,thresholds[maxLevel-1]-currentXp));
+}
 export function experience(xp) {
   const index = thresholds.findIndex(value => xp < value);
   if (index < 0) return {level:8, current:0, next:0};

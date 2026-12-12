@@ -1,6 +1,6 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
-import {enemies} from './enemies.js?v=3';
-import {bortleLevel,defaultBortle} from './campaign.js';
+import {enemies} from './enemies.js?v=4';
+import {bortleLevel,defaultBortle} from './campaign.js?v=4';
 import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintSky} from './art.js';
 
 const tau=Math.PI*2;
@@ -15,7 +15,7 @@ const flipTime=.85;
 const faultTypes=[
   {kind:'flip',duration:1.15,blocksMount:true,blocksExposure:true,notice:'Meridian flip · Rotating 180°',cleared:'Meridian flip complete'},
   {kind:'mount-usb',duration:2.2,blocksMount:true,notice:'Mount USB disconnected · Steering offline',cleared:'Mount USB reconnected'},
-  {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Shooting offline',cleared:'Camera USB reconnected'}
+  {kind:'camera-usb',duration:2.4,blocksExposure:true,notice:'Camera USB disconnected · Loose photons lost',cleared:'Camera USB reconnected'}
 ];
 
 export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
@@ -60,6 +60,46 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
 
   let defeatedBoss, ending, motion, suppliedWave=-1;
   let fault=null,nextFaultAt=randomInterval(20,32);
+  let weather=null,nextCloudAt=randomInterval(11,19);
+
+  function updateWeather(dt) {
+    if(weather) {
+      weather.x+=weather.vx*dt;
+      if(weather.x>width+weather.rx||weather.x<-weather.rx) {
+        weather=null;
+        nextCloudAt=time+randomInterval(15,24);
+      }
+    } else if(time>=nextCloudAt) {
+      const rx=randomInterval(155,215), ry=randomInterval(100,145);
+      const fromLeft=Math.random()<.5;
+      weather={x:fromLeft?-rx:width+rx,
+        y:clamp(player.y+randomInterval(-130,130),ry,height-ry),
+        rx,ry,vx:randomInterval(100,135)*(fromLeft?1:-1)};
+      message('Drifting cloud · Visibility reduced in its path');
+    }
+  }
+  function cloudBlocksSight(from,to) {
+    if(!weather) return false;
+    const dx=to.x-from.x,dy=to.y-from.y;
+    if(dx*dx+dy*dy<75**2) return false;
+    const x=(from.x-weather.x)/weather.rx,y=(from.y-weather.y)/weather.ry;
+    const u=dx/weather.rx,v=dy/weather.ry;
+    const nearest=clamp(-(x*u+y*v)/(u*u+v*v),0,1);
+    return (x+nearest*u)**2+(y+nearest*v)**2<.68**2;
+  }
+  function drawWeather() {
+    if(!weather) return;
+    ctx.save();
+    ctx.translate(weather.x,weather.y);
+    ctx.scale(weather.rx,weather.ry);
+    const haze=ctx.createRadialGradient(0,0,.15,0,0,1);
+    haze.addColorStop(0,'rgba(39,55,72,.96)');
+    haze.addColorStop(.58,'rgba(52,68,85,.86)');
+    haze.addColorStop(1,'rgba(70,87,104,0)');
+    ctx.fillStyle=haze;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
 
   function message(value) { toast=value;toastUntil=time+3.1; }
   function togglePause(force) {
@@ -125,7 +165,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(key==='q'&&!event.repeat) {
       if(!mount.auto) {message('Manual mount · GoTo requires an upgrade.');return;}
       if(target) {target=null;message('Manual alignment restored.');return;}
-      const nearest=units.filter(unit=>unit.hp>0).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
+      const nearest=units.filter(unit=>unit.hp>0&&!cloudBlocksSight(player,unit)).sort((a,b)=>distance(a,input.pointer)-distance(b,input.pointer))[0];
       if(nearest) {target=nearest;message(`GoTo acquired · ${target.def.name}`);}
       else message('GoTo · No targets in frame.');
     }
@@ -219,6 +259,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(time<nextFaultAt) return;
     const type=faultTypes[Math.floor(Math.random()*faultTypes.length)];
     fault={...type,start:time,ends:time+type.duration,angle:player.angle};
+    if(type.kind==='camera-usb') {
+      for(let i=drops.length-1;i>=0;i--) {
+        if(!drops[i].battery) drops.splice(i,1);
+      }
+    }
     if(fault.blocksExposure) {
       exposure=null;
       pendingExposure=null;
@@ -229,6 +274,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     const forward=pressed('w','arrowup')-pressed('s','arrowdown');
     const dither=pressed('d','arrowright')-pressed('a','arrowleft');
     if(target?.hp<=0) target=null;
+    if(target&&cloudBlocksSight(player,target)) {
+      target=null;
+      message('GoTo lost · Cloud in the line of sight');
+    }
     const aim=target??input.pointer;
     const bearing=distance(player,aim)<1e-6?player.angle:angleTo(player,aim);
     const scale=speed/(Math.hypot(forward,dither)||1);
@@ -329,7 +378,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       const speedSquared=relativeX**2+relativeY**2;
       if(speedSquared<1) continue;
       const arrival=(dx*relativeX+dy*relativeY)/speedSquared;
-      if(arrival<.04||arrival>=soonest||arrival>=shot.life) continue;
+      if(arrival<.04||arrival>=soonest||arrival>=shot.life||cloudBlocksSight(enemy,shot)) continue;
       const missX=dx-relativeX*arrival, missY=dy-relativeY*arrival;
       if(Math.hypot(missX,missY)>enemy.size+shot.radius+5) continue;
       threat={shot,missX,missY};
@@ -357,7 +406,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     let nearestMover, nearestRange=Infinity;
     for(const enemy of units) {
       const {def,kind}=enemy;
-      const range=distance(enemy,player), aim=angleTo(enemy,player);
+      const range=distance(enemy,player), canSeePlayer=!cloudBlocksSight(enemy,player);
+      if(canSeePlayer) {
+        enemy.lastSeenX=player.x;
+        enemy.lastSeenY=player.y;
+      }
+      const aim=canSeePlayer?angleTo(enemy,player):Math.atan2(
+        (enemy.lastSeenY??height/2)-enemy.y,(enemy.lastSeenX??width/2)-enemy.x);
       let heading=aim, pace=def.speed;
       if(kind==='satellite') {
         heading+=Math.sin(time*2.7+enemy.phase)*.85;
@@ -396,6 +451,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       enemy.fire-=dt;
       if(enemy.fire>0) continue;
       const phase=enemy.hp>enemy.maxHp*.68?0:enemy.hp>enemy.maxHp*.35?1:2;
+      if(!canSeePlayer&&(kind!=='boss'||phase===0)) {
+        enemy.fire=0;
+        continue;
+      }
       enemy.fire=def.fire*(kind==='boss'?1-phase*.19:1);
       const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?5:(kind==='hydrogen'||kind==='sulfur')?3:1;
       soundEnemy('fire',enemy,range);
@@ -414,8 +473,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   }
   function eliminate(enemy) {
     if(enemy.elite||enemy.kind==='boss') defeatedBoss=enemy;
-    stats.kills++;stats.xp+=enemy.def.xp*(enemy.elite?3:1);
-    callbacks.reward(0,enemy.def.xp*(enemy.elite?3:1));
+    stats.kills++;
+    stats.xp+=callbacks.reward(0,enemy.def.xp*(enemy.elite?3:1),enemy.def.maxXpLevel)??0;
     drops.push({x:enemy.x,y:enemy.y,value:enemy.def.photons*(enemy.elite?3:1),life:20});
     if(region.batteryCarrier) {
       if(enemy.kind===region.batteryCarrier&&suppliedWave!==wave) {
@@ -482,8 +541,9 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(success) {
       // The salvage drone retrieves any photons still floating after the last kill.
       for(const drop of drops) if(!drop.battery) collect(drop);
-      stats.photons+=region.reward;stats.xp+=region.xp;
-      callbacks.reward(region.reward,region.xp);audio.play('win');
+      stats.photons+=region.reward;
+      stats.xp+=callbacks.reward(region.reward,region.xp)??0;
+      audio.play('win');
     }
     stats.time=time;
     listeners.abort();
@@ -497,7 +557,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
   function draw(outroProgress=1) {
     ctx.drawImage(sky,0,0,width,height);
     ctx.save();ctx.fillStyle='#060b1984';ctx.fillRect(0,0,width,height);
-    for(const unit of units) drawSatelliteTrail(ctx,unit,time);
+    const visibleUnits=weather?units.filter(unit=>!cloudBlocksSight(player,unit)):units;
+    for(const unit of visibleUnits) drawSatelliteTrail(ctx,unit,time);
     for(const drop of drops) drawPickup(ctx,drop.x,drop.y+Math.sin(time*8+drop.x)*2,drop.battery);
     for(const shot of shots) drawProjectile(ctx,shot);
     ctx.shadowBlur=0;
@@ -505,7 +566,8 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       ctx.globalAlpha=p.life/p.initial;ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.size,p.size);
     }
     ctx.restore();
-    for(const unit of units) drawEnemy(ctx,unit,time);
+    for(const unit of visibleUnits) drawEnemy(ctx,unit,time);
+    drawWeather();
     drawShip(ctx,player,mount,weapon,shieldStates);
     if(finished) {
       if(defeatedBoss&&outroProgress<1) drawBossDefeat(ctx,defeatedBoss,outroProgress,time);
@@ -523,7 +585,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
     if(!paused&&!finished) {
       time+=dt;
       audio.updateMusic();
-      updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
+      updateWeather(dt);updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
       if(player.battery<=0) finish(false);
       else updateWaves();
     }

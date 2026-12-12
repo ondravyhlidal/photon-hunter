@@ -1,5 +1,5 @@
 import {drawEnemy,drawPickup} from './art.js';
-import {enemies} from './enemies.js';
+import {enemies} from './enemies.js?v=4';
 
 const descriptions={
   pixel:'Tiny sensor defects with a grudge. They rush in packs and try to run straight into your mount.',
@@ -7,7 +7,7 @@ const descriptions={
   'dark-pixel':'Dim squares that drift toward the ship. Active Cooling absorbs their hits, and Dark Calibration cuts damage from both Hot and Dark Pixels.',
   satellite:'They swoop past in formation, leaving glowing flight trails. They peel away at close range and fire as they pass.',
   'dust-mote':'Small motes that rush the rig in pairs. A Flat Calibration shield absorbs their contact damage.',
-  cloud:'Their purple shots fog your optics and lower damage for a few seconds. A dew heater keeps your optics clear.',
+  cloud:'The Fog Monster’s purple shots fog your optics and lower damage for a few seconds. A dew heater keeps your optics clear.',
   tower:'A stationary floodlight that shoots and shields nearby enemies. A light pollution filter cuts through the glow.',
   hydrogen:'An orbiting guardian that fires three bolts at a time. H-alpha punches through its red shield.',
   oxygen:'A fast guardian with a cyan shield. Switch to a filter that passes OIII to hit it harder.',
@@ -20,7 +20,7 @@ const bossDescriptions={
   taurus:descriptions.boss
 };
 const pickups=[
-  {name:'Photons',battery:false,description:'Mint-green sparks dropped by defeated enemies. Fly close to pull them in, then spend them on gear.'},
+  {name:'Photons',battery:false,description:'Mint-green sparks dropped by defeated enemies. Fly close to pull them in, then spend them on gear. A camera USB dropout wipes loose photons from the field.'},
   {name:'Battery charge',battery:true,description:'Amber cells that occasionally drop from enemies. Each restores up to 35 charge.'}
 ];
 
@@ -29,11 +29,11 @@ export function openGuide(container,region) {
   dialog.className='field-guide';
   dialog.setAttribute('aria-labelledby','guide-title');
   const kinds=[...new Set(region.waves.flat())].filter(kind=>kind!=='boss');
-  const entries=kinds.map(kind=>({kind,name:enemies[kind].name,description:descriptions[kind]}));
-  entries.push({...region.boss,elite:region.boss.kind!=='boss',description:bossDescriptions[region.id]});
-  const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}</p></div></li>`;
+  const entries=kinds.map(kind=>({kind,name:enemies[kind].name,description:descriptions[kind],maxXpLevel:enemies[kind].maxXpLevel}));
+  entries.push({...region.boss,elite:region.boss.kind!=='boss',description:bossDescriptions[region.id],maxXpLevel:enemies[region.boss.kind].maxXpLevel});
+  const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}${entry.maxXpLevel?` Awards XP through LVL ${Math.min(entry.maxXpLevel,region.maxXpLevel)}.`:''}</p></div></li>`;
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${region.name.toUpperCase()}</div><h2 id="guide-title">Field guide</h2></div><form method="dialog"><button class="secondary" autofocus>Close</button></form></header>
-    <div class="guide-body"><h3>Enemies</h3><ul>${entries.map(row).join('')}</ul><h3>Pickups</h3><ul>${pickups.map(row).join('')}</ul></div>`;
+    <div class="guide-body"><p>Drifting clouds block sight across their densest areas. Enemies lose sight of you there, and GoTo loses its lock.</p><h3>Enemies</h3><ul>${entries.map(row).join('')}</ul><h3>Pickups</h3><ul>${pickups.map(row).join('')}</ul></div>`;
   container.append(dialog);
   dialog.querySelectorAll('canvas').forEach((canvas,index)=>{
     const entry=[...entries,...pickups][index];

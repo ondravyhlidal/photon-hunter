@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=2';
-import {bortleLevel,regions,unlocked} from './campaign.js';
+import {bortleLevel,regions,unlocked} from './campaign.js?v=4';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=3';
-import {openGuide} from './guide.js';
-import {renderPlayers} from './players.js';
-import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=3';
+import {createGame} from './game.js?v=4';
+import {openGuide} from './guide.js?v=4';
+import {renderPlayers} from './players.js?v=4';
+import {activePlayer,addPlayer,cappedExperience,currentRig,emptyLoadout,experience,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=4';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=4';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -75,7 +75,13 @@ function launch(region) {
   flightView=view;
   game=createGame(view.canvas,region,currentRig(state).loadout,audio,{
     hud:view.hud,pause:view.pause,
-    reward(photons,xp) { state.photons+=photons;state.xp+=xp;save();header(); },
+    reward(photons,xp,maxXpLevel=region.maxXpLevel) {
+      const awarded=cappedExperience(state.xp,xp,Math.min(region.maxXpLevel,maxXpLevel));
+      if(photons||awarded) {
+        state.photons+=photons;state.xp+=awarded;save();header();
+      }
+      return awarded;
+    },
     end(success,stats,animate) {
       if(success&&!state.conquered.includes(region.id)) {
         state.conquered.push(region.id);

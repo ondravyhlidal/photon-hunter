@@ -83,7 +83,11 @@ Dust Motes appear in Ursa Major. Flat Calibration provides a 24-point shield aga
 
 ### Field interruptions
 
-Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. Each interruption is shown in the flight messages below the field.
+Ursa Major introduces Hot Pixels in wave 1, Starlink Satellites in wave 2, and Fog Monsters in wave 3. Drifting clouds obscure distant enemies and break GoTo locks. Enemies lose sight through the same clouds, though existing shots and the Crab’s spinning volleys can still cross them.
+
+Ursa Major, Orion, and Taurus award XP through levels 3, 5, and 8 respectively. Each enemy also has an XP cap listed in the field guide. A reward stops at the lower cap, and kills and mission completions still award their usual photons.
+
+Occasional meridian flips turn the rig 180° and briefly pause steering and shooting. A mount USB dropout temporarily disables steering and alignment. A camera USB dropout interrupts the current exposure and prevents shooting until the connection returns. When it starts, loose photons disappear from the field. Collected photons and battery pickups are safe. Each interruption is shown in the flight messages below the field.
 
 ### Audio
 
