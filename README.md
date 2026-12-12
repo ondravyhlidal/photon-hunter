@@ -1,6 +1,22 @@
 # Photon Hunter
 
-Photon Hunter is a desktop-browser space shooter about a universe that has had enough of being photographed. Fight through Ursa Major, Orion, Taurus, Cygnus, Cassiopeia, and Scorpius, collect photons, and outfit your mount with new optics.
+Photon Hunter is a browser space shooter about a universe that has had enough of being photographed. Fight through Ursa Major, Orion, Taurus, Cygnus, Cassiopeia, and Scorpius, collect photons, and outfit your mount with new optics.
+
+## Play online
+
+**[Play Photon Hunter](https://photon-hunter.berryfancy16.chatgpt.site/)**
+
+The public build runs directly in a modern browser without an account or installation. On phones, rotate to landscape for combat. Progress is saved in the current browser for this site.
+
+## Screenshots
+
+| Sky Atlas | Equipment Shop |
+| --- | --- |
+| ![Circular star chart with constellation and mission markers](docs/screenshots/sky-atlas.jpg) | ![Optics catalog with instrument illustrations](docs/screenshots/equipment-shop.jpg) |
+
+| Desktop combat | Mobile combat |
+| --- | --- |
+| ![Desktop encounter with the flight telemetry and battery meter](docs/screenshots/desktop-combat.jpg) | ![Landscape combat with two thumbsticks and filter slots](docs/screenshots/mobile-combat.jpg) |
 
 ## Run locally
 
