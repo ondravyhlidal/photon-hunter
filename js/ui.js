@@ -1,7 +1,8 @@
 import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=15';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
 import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=15';
-import {paintCampaignMap,paintSky} from './art.js?v=15';
+import {enemies} from './enemies.js?v=8';
+import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=15';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
@@ -162,13 +163,29 @@ function openSectorMissions(main,state,region) {
       <p>${region.description}</p>
       <ol class="sector-missions">${region.missions.map(mission=>{
         const available=unlocked(mission,state),cleared=state.clearedMissions.includes(mission.id);
-        return `<li><strong>${mission.mission}</strong><small>${mission.boss.name}</small>
+        const status=cleared?'Cleared':available?'Available':'Locked';
+        const badge=cleared?'✓':available?'▶':'🔒';
+        return `<li data-mission-status="${status.toLowerCase()}">
+          <div class="mission-emblem" aria-hidden="true">
+            <canvas width="112" height="112" data-mission-icon="${mission.id}"></canvas>
+            <span class="mission-emblem-badge">${badge}</span>
+          </div>
+          <div class="mission-entry">
+          <span class="mission-state">${status}</span>
+          <strong>${mission.mission}</strong><small>${mission.boss.name}</small>
           <div class="region-actions">
             <button class="secondary" data-guide="${mission.id}" aria-haspopup="dialog" aria-label="Field guide for ${mission.mission}">Field guide</button>
             ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${available&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
-          </div></li>`;
+          </div></div></li>`;
       }).join('')}</ol>
     </div>`;
+  for(const canvas of dialog.querySelectorAll('[data-mission-icon]')) {
+    const {boss}=region.missions.find(mission=>mission.id===canvas.dataset.missionIcon);
+    const def=enemies[boss.kind],ctx=canvas.getContext('2d');
+    ctx.translate(56,56);
+    if(boss.kind==='boss') ctx.scale(.7,.7);
+    drawEnemy(ctx,{kind:boss.kind,def,x:0,y:0,size:def.size,angle:-.45,phase:0,shield:def.shield},.75);
+  }
   main.append(dialog);
   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
   dialog.showModal();

@@ -704,3 +704,40 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
     text-shadow: 0 1px 3px #000;
   }
 }
+
+.sector-dialog .sector-missions li {
+  --mission-state: #aab8c6;
+  display: grid;
+  grid-template-columns: 58px minmax(0,1fr);
+  align-items: start;
+  gap: 12px;
+}
+.sector-dialog [data-mission-status="available"] { --mission-state: #9de0df; }
+.sector-dialog [data-mission-status="cleared"] { --mission-state: #b6e3a9; }
+.mission-emblem {
+  position: relative;
+  color: var(--mission-state);
+  border: 1px solid currentColor;
+  background: #0b1623;
+}
+.sector-dialog .mission-emblem canvas { width: 100%; height: auto; border: 0; }
+[data-mission-status="locked"] .mission-emblem canvas { opacity: .46; filter: saturate(.35); }
+.mission-emblem-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1px solid currentColor;
+  background: #0e1926;
+  font: 11px var(--mono);
+}
+.mission-state {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--mission-state);
+  font: 10px var(--mono);
+  text-transform: uppercase;
+}
