@@ -1,6 +1,6 @@
 # Photon Hunter
 
-Photon Hunter is a desktop-browser space shooter about a universe that has had enough of being photographed. Fight through Ursa Major, Orion, and Taurus, collect photons, and outfit your mount with new optics.
+Photon Hunter is a desktop-browser space shooter about a universe that has had enough of being photographed. Fight through Ursa Major, Orion, Taurus, Cygnus, Cassiopeia, and Scorpius, collect photons, and outfit your mount with new optics.
 
 ## Run locally
 
@@ -38,7 +38,7 @@ Earn experience by defeating enemies and completing missions. Spend photons in t
 - `js/equipment.js`, `js/enemies.js` and `js/campaign.js` define equipment, opponents and missions.
 - `js/ui.js` renders screens and applies equipment changes.
 - `js/storage.js` manages local progress and level thresholds.
-- `js/art.js` generates the sector backdrops and vector sprites. `js/constellations.js` projects J2000 star coordinates into north-up, east-left charts of the Big Dipper, Orion, and Taurus. `js/audio.js` synthesizes sound effects using Web Audio.
+- `js/art.js` generates the sector backdrops and vector sprites. `js/constellations.js` projects J2000 star coordinates into north-up, east-left charts of all six constellations. `js/audio.js` synthesizes sound effects using Web Audio.
 - `js/main.js` wires the screens, saved state and combat together.
 
 ## Scope and known issues
@@ -85,7 +85,7 @@ Dust Motes appear in Ursa Major. Flat Calibration provides a 24-point shield aga
 
 Ursa Major introduces Hot Pixels in its first wave, then adds Starlink Satellites and Fog Monsters across its three missions. Drifting clouds obscure distant enemies and break GoTo locks. Enemies lose sight through the same clouds, though existing shots and the Crab’s spinning volleys can still cross them.
 
-Each constellation has three missions with distinct bosses. Regular kills award XP you can bank, even on failed attempts. A boss defeat checks both your XP and how many distinct bosses you’ve cleared in that constellation before awarding a level. Ursa Major advances you to level 2 after two bosses and to level 3 after all three if you have enough XP. Orion and Taurus can take you to levels 5 and 8. The boss awards 80% of a full clear’s XP. Bosses circle at firing range, pull back when pursued, and move faster as their batteries drain. At Bortle 3 and above they can sidestep incoming fire, with a cooldown and a brief pause in their volleys. Boss battery scales with Bortle, while XP rewards are the same at every setting. Existing ranks carry over, and old sector wins count as clears of their original bosses.
+Each constellation has three missions with distinct bosses. Regular kills award XP you can bank, even on failed attempts. A boss defeat checks both your XP and how many distinct bosses you’ve cleared in that constellation before awarding a level. Ursa Major advances you to level 2 after two bosses and to level 3 after all three if you have enough XP. Orion and Taurus can take you to levels 5 and 8. Cygnus, Cassiopeia, and Scorpius add nine Expert missions after Taurus, with level 8 remaining the maximum. The boss awards 80% of a full clear’s XP. Bosses circle at firing range, pull back when pursued, and move faster as their batteries drain. At Bortle 3 and above they can sidestep incoming fire, with a cooldown and a brief pause in their volleys. Boss battery scales with Bortle, while XP rewards are the same at every setting. Existing ranks carry over, and old sector wins count as clears of their original bosses.
 
 Every tenth regular enemy drops a violet Stacking pickup. It boosts damage from shots released in the next 10 seconds by 50%. Picking up another refreshes the timer.
 

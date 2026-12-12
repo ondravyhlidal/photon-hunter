@@ -538,3 +538,11 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 }
 .stacking-hud[hidden] { display: none; }
 .stacking-time { min-width: 3ch; text-align: right; }
+
+body:not(.combat-mode) .map { height: clamp(365px,48vh,530px); }
+.map .sector-chart { width: min(25%,185px); }
+@media (max-width: 720px) {
+  body:not(.combat-mode) .map { height: 325px; }
+  body:not(.combat-mode) .pin { min-width: 0; }
+  body:not(.combat-mode) .pin strong { font-size: 9px; letter-spacing: .03em; }
+}

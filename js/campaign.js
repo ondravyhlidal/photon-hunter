@@ -8,23 +8,41 @@ export function bortleLevel(value) {
 
 export const waveGroupCount=4;
 const sectors=[
-  {id:'ursa',name:'Ursa Major',difficulty:'Beginner',color:'#83f4df',x:18,y:77,symbol:'✧',
+  {id:'ursa',name:'Ursa Major',difficulty:'Beginner',color:'#83f4df',x:18,y:44,symbol:'✧',
     description:'Hot Pixels, Starlink Satellites & Fog Monsters',levels:[1,2,3],missions:[
       {mission:'The Pixel Problem',boss:{kind:'pixel',name:'Hot Pixel Core',fire:1.55,volley:3},waves:[['pixel'],['pixel','satellite']],reward:55},
       {mission:'Through the Fog',boss:{kind:'cloud',name:'The Fog Bank',fire:1.7,volley:4},waves:[['satellite','pixel'],['cloud','pixel']],reward:70},
       {mission:'Starlink Crossing',boss:{kind:'satellite',name:'Starlink Supercluster',fire:1.9,volley:5},waves:[['pixel'],['satellite','pixel'],['cloud','satellite','pixel']],reward:85}
     ]},
-  {id:'orion',name:'Orion',difficulty:'Medium',color:'#ad9aff',x:50,y:72,symbol:'✦',
+  {id:'orion',name:'Orion',difficulty:'Medium',color:'#ad9aff',x:50,y:44,symbol:'✦',
     description:'Dark Pixels, Light Pollution Towers & Hydrogen Guardians',levels:[4,4,5],missions:[
       {mission:'Dark Frames',boss:{kind:'dark-pixel',name:'The Dark Frame',fire:1.2,volley:3},waves:[['dark-pixel','dust-mote'],['dark-pixel','cloud','pixel']],reward:100},
       {mission:'Lights Out',boss:{kind:'tower',name:'Floodlight Array',fire:1.4,volley:7},waves:[['tower','dust'],['tower','satellite','dust-mote']],reward:120},
       {mission:'Forecast: Hydrogen',boss:{kind:'hydrogen',name:'Hydrogen Overlord',fire:1.2,volley:5},waves:[['cloud','pixel','dark-pixel'],['tower','satellite','cloud'],['hydrogen','tower','dust','dust-mote']],reward:145}
     ]},
-  {id:'taurus',name:'Taurus',difficulty:'Hard',color:'#80bbff',x:82,y:77,symbol:'✷',
+  {id:'taurus',name:'Taurus',difficulty:'Hard',color:'#80bbff',x:82,y:44,symbol:'✷',
     description:'Oxygen Guardians, Sulfur Guardians & the Crab Nebula',levels:[6,7,8],missions:[
       {mission:'Oxygen Front',boss:{kind:'oxygen',name:'Oxygen Sentinel',fire:1.15,volley:5},waves:[['satellite','oxygen'],['oxygen','cloud','satellite']],reward:175},
       {mission:'Sulfur Skies',boss:{kind:'sulfur',name:'Sulfur Sentinel',fire:1.05,volley:7},waves:[['sulfur','oxygen'],['sulfur','cloud','oxygen']],reward:210},
       {mission:'Claws of the Crab',boss:{kind:'boss',name:'The Crab Nebula'},waves:[['satellite','oxygen'],['oxygen','cloud','sulfur'],['boss']],reward:260}
+    ]},
+  {id:'cygnus',name:'Cygnus',difficulty:'Expert',color:'#9de7ff',x:18,y:80,symbol:'✚',
+    description:'The Northern Cross · Satellite formations and emission fronts',levels:[8,8,8],missions:[
+      {mission:'Northern Crossing',boss:{kind:'satellite',name:'Deneb Relay',fire:1.55,volley:7},waves:[['satellite','oxygen'],['satellite','tower','oxygen']],reward:300},
+      {mission:'Behind the Rift',boss:{kind:'cloud',name:'The Cygnus Rift',fire:1.35,volley:6},waves:[['cloud','dark-pixel','oxygen'],['cloud','sulfur','satellite']],reward:330},
+      {mission:'Threading the Veil',boss:{kind:'oxygen',name:'Veil Filament',fire:1.05,volley:7,pattern:'sweep'},waves:[['oxygen','cloud'],['satellite','oxygen','tower'],['oxygen','sulfur']],reward:365}
+    ]},
+  {id:'cassiopeia',name:'Cassiopeia',difficulty:'Expert',color:'#e4aeff',x:50,y:80,symbol:'⋈',
+    description:'The Queen’s W · Dark frames and shielded remnants',levels:[8,8,8],missions:[
+      {mission:'The Queen’s Dark',boss:{kind:'dark-pixel',name:'Schedar Phantom',fire:1.05,volley:5},waves:[['dark-pixel','cloud','tower'],['hydrogen','dark-pixel','dust-mote']],reward:390},
+      {mission:'Crown of Lamps',boss:{kind:'tower',name:'Caph Beacon',fire:1.2,volley:8},waves:[['tower','oxygen'],['tower','hydrogen','satellite']],reward:420},
+      {mission:'Echoes of Cassiopeia A',boss:{kind:'sulfur',name:'Cassiopeia A Shock Front',fire:1.15,volley:9,pattern:'ring'},waves:[['sulfur','tower'],['dark-pixel','sulfur'],['oxygen','sulfur','cloud']],reward:450}
+    ]},
+  {id:'scorpius',name:'Scorpius',difficulty:'Expert',color:'#ff9d87',x:82,y:80,symbol:'♏',
+    description:'The Scorpion’s Tail · Bright dust and narrowband guardians',levels:[8,8,8],missions:[
+      {mission:'Antares in the Dust',boss:{kind:'dust',name:'Antares Dust Drake',fire:1.15,volley:6},waves:[['dust','dust-mote','sulfur'],['dust','hydrogen','cloud']],reward:480},
+      {mission:'The Emission Hook',boss:{kind:'hydrogen',name:'Shaula Harrier',fire:1.05,volley:7,pattern:'sweep'},waves:[['hydrogen','satellite'],['hydrogen','sulfur','tower']],reward:520},
+      {mission:'Across the Cat’s Paw',boss:{kind:'sulfur',name:'Cat’s Paw Stinger',fire:.95,volley:10,pattern:'ring'},waves:[['sulfur','cloud'],['tower','oxygen','hydrogen'],['sulfur','oxygen','cloud']],reward:575}
     ]}
 ];
 export function waveGroups(roster) {

@@ -1,7 +1,7 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js?v=8';
-import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=9';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=11';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=14';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=14';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -468,8 +468,11 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle) {
       enemy.fire=fireInterval*(kind==='boss'?1-phase*.19:1);
       const count=kind==='boss'?(phase===0?3:phase===1?9:13):enemy.elite?region.boss.volley:(kind==='hydrogen'||kind==='sulfur')?3:1;
       soundEnemy('fire',enemy,range);
+      const pattern=enemy.elite?region.boss.pattern:null;
+      const radial=(kind==='boss'&&phase>0)||pattern==='ring';
+      const sweep=pattern==='sweep'?Math.sin(time*1.6)*.52:0;
       for(let i=0;i<count;i++) {
-        const direction=kind==='boss'&&phase>0?time*2.7+i*tau/count:aim+(i-(count-1)/2)*.21;
+        const direction=radial?time*2.7+i*tau/count:aim+sweep+(i-(count-1)/2)*.21;
         shoot(enemy.x,enemy.y,direction,kind==='cloud'?145:kind==='boss'?225:245,{
           hostile:true,life:5,damage:kind==='boss'?15:kind==='cloud'?10:11,source:kind,
           color:def.color,radius:kind==='cloud'?8:4

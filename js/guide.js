@@ -1,4 +1,4 @@
-import {drawEnemy,drawPickup} from './art.js?v=11';
+import {drawEnemy,drawPickup} from './art.js?v=14';
 import {enemies} from './enemies.js?v=8';
 
 const descriptions={
@@ -27,8 +27,9 @@ export function openGuide(container,mission) {
   const kinds=[...new Set(mission.waves.flat())].filter(kind=>kind!=='boss');
   const entries=kinds.map(kind=>({kind,name:enemies[kind].name,description:`${descriptions[kind]} Awards ${enemies[kind].xp} XP.`}));
   const boss=mission.boss;
+  const pattern=boss.pattern==='ring'?' in a spinning ring':boss.pattern==='sweep'?' in a sweeping fan':'';
   const tactics=boss.kind==='boss'?descriptions.boss:
-    `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley. ${descriptions[boss.kind]}`;
+    `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley${pattern}. ${descriptions[boss.kind]}`;
   entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} Awards ${mission.bossXp} XP and checks for a level-up on defeat.`});
   const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}</p></div></li>`;
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${mission.mission.toUpperCase()}</div><h2 id="guide-title">Field guide</h2></div><form method="dialog"><button class="secondary" autofocus>Close</button></form></header>

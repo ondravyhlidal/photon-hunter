@@ -1,4 +1,4 @@
-import {constellations,projectStars} from './constellations.js';
+import {constellations,projectStars} from './constellations.js?v=14';
 
 const skyThemes={
   atlas:{seed:4818,stars:930,base:[7,12,28],low:[69,155,218],high:[184,82,268],shape:(u,v,cloud)=>{
@@ -17,6 +17,18 @@ const skyThemes={
     const lane=.88-.64*u+(cloud-.5)*.36;
     const distance=(v-lane)/.29;
     return 1.1*Math.exp(-distance*distance)*(1-.62*Math.exp(-distance*distance*13));
+  }},
+  cygnus:{seed:8147,stars:790,base:[5,16,24],low:[30,148,150],high:[124,190,228],shape:(u,v,cloud)=>{
+    const lane=.55-.22*Math.sin(u*4);
+    return Math.exp(-Math.pow((v-lane+(cloud-.5)*.51)/.22,2));
+  }},
+  cassiopeia:{seed:9479,stars:670,base:[16,9,27],low:[119,65,215],high:[225,100,180],shape:(u,v,cloud)=>{
+    const arc=.21+.9*(u-.48)**2;
+    return 1.15*Math.exp(-Math.pow((v-arc+(cloud-.5)*.4)/.24,2));
+  }},
+  scorpius:{seed:3763,stars:570,base:[22,10,17],low:[175,46,74],high:[240,137,64],shape:(u,v,cloud)=>{
+    const x=(u-.68)/.34,y=(v-.55+(cloud-.5)*.4)/.29;
+    return 1.28*Math.exp(-(x*x+y*y));
   }}
 };
 
@@ -133,7 +145,7 @@ export function paintConstellation(canvas,id,color) {
   }
   for(const [name,{x,y,magnitude}] of Object.entries(points)) {
     const size=Math.max(2.1,7-magnitude*1.1);
-    star(ctx,x,y,size,name==='Aldebaran'||name==='Betelgeuse'?'#ffbd91':color);
+    star(ctx,x,y,size,['Aldebaran','Betelgeuse','Antares'].includes(name)?'#ffbd91':color);
   }
 }
 

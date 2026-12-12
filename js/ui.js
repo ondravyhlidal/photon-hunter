@@ -1,14 +1,14 @@
-import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=9';
+import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=14';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=9';
-import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=11';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=14';
+import {paintCampaignMap,paintConstellation,paintSky} from './art.js?v=14';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
-import {constellations} from './constellations.js';
+import {constellations} from './constellations.js?v=14';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
 
 const heading = (eyebrow,title,description,tag='') => `<div class="heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${description}</p></div>${tag?'<span class="tag">'+tag+'</span>':''}</div>`;
-const coordinates={ursa:'12h 13m · +56°',orion:'05h 35m · −01°',taurus:'04h 36m · +16°'};
+const coordinates={ursa:'12h 13m · +56°',orion:'05h 35m · −01°',taurus:'04h 36m · +16°',cygnus:'20h 22m · +40°',cassiopeia:'00h 57m · +61°',scorpius:'16h 29m · −26°'};
 const status = (region,state) => sectorCleared(region,state)?'Conquered':region.missions.some(mission=>unlocked(mission,state))?'Available':'Locked';
 
 export function renderCampaign(main,state,selected) {
