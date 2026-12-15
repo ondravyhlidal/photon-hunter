@@ -1,5 +1,5 @@
-import {createObservation} from './observations.js?v=28';
-import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js?v=28';
+import {createObservation} from './observations.js?v=29';
+import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js?v=29';
 import {enemies} from './enemies.js?v=24';
 import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=26';
 import {drawBossDefeat, drawEnemy, drawNebula, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=28';
