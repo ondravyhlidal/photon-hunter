@@ -302,6 +302,7 @@ export function renderGear(main,screen,state,category,notice) {
   const {level}=experience(state), mount=byId[loadout.mounts];
   const equippedIds=[loadout.weapons,loadout.mounts,loadout.cameras,...processingItems(loadout),loadout.power,loadout.wheels,...loadout.accessories];
   const tabItems=catalog[category].filter(item=>shopping||state.owned.includes(item.id));
+  if(category==='accessories') tabItems.sort((a,b)=>a.level-b.level);
   const stats=item=>{
     if(category==='weapons') return `${item.weight} kg · ${item.rate} exposure gain/s · ${item.energy} base charge`;
     if(category==='mounts') return `${item.payload} kg payload · ${item.slots} accessory slots · Travel ${item.speed} u/s · 180° turn ${(Math.PI/item.slew).toFixed(2)} s · Precision ${Math.round(item.precision*100)}% · Tracking ${Math.round(item.tracking*100)}%`;

@@ -5,7 +5,7 @@ import {createGame} from './game.js?v=29';
 import {openGuide} from './guide.js?v=28';
 import {renderPlayers} from './players.js?v=29';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=29';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=29';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=30';
 
 let state=load();
 const main=document.querySelector('#main');
