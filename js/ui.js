@@ -64,6 +64,12 @@ export function renderCampaign(main,state,selected) {
       </div>
     </section>
     <div class="section-head">
+      <label class="atlas-appearance" for="atlas-appearance">Appearance
+        <select id="atlas-appearance">
+          ${[['observatory','Observatory'],['darkroom','Darkroom red'],['ember','Signal ember'],['ruby','Ruby terminal']].map(([value,label])=>
+            `<option value="${value}" ${document.body.dataset.theme===value?'selected':''}>${label}</option>`).join('')}
+        </select>
+      </label>
       <div class="game-difficulty" role="group" aria-labelledby="system-config-label"><span id="system-config-label">System Configuration</span><label for="game-bortle">Game difficulty</label>
         <select id="game-bortle" aria-describedby="bortle-scope">
           ${bortleLevels.map(level=>`<option value="${level}" ${level===bortleLevel(state.bortle)?'selected':''}>Bortle ${level}${level===1?' · Easiest':level===9?' · Hardest':''}</option>`).join('')}

@@ -28,6 +28,11 @@ const scores={
   cassiopeia:{bpm:87,chords:[[44,51,54,59],[40,47,51,56],[47,54,57,62],[42,49,52,57]],melody:[3,-1,1,2,-1,0,2,-1]},
   scorpius:{bpm:92,chords:[[36,43,48,51],[37,44,49,53],[39,46,51,55],[34,41,46,50]],melody:[0,1,2,-1,1,3,-1,2]}
 };
+const menuScore={
+  bpm:62,
+  chords:[[45,52,55,59],[40,47,50,54],[41,48,52,57],[43,50,54,57]],
+  melody:[0,-1,2,-1,-1,3,-1,1]
+};
 const bossScore={
   bpm:126,
   chords:[[38,41,44,50],[34,41,46,49],[35,38,44,47],[33,40,43,46]],
@@ -146,10 +151,10 @@ export function createAudio(isMuted) {
     while(nextNote<now+.14) {
       const beat=step%8;
       const chord=score.chords[Math.floor(step/8)%score.chords.length];
-      const boss=score===bossScore;
+      const boss=score===bossScore, menu=score===menuScore;
       if(beat===0) {
         for(const note of chord.slice(1)) {
-          tone({from:frequency(note),length:interval*7.9,volume:boss?.022:.032,wave:'sine',at:nextNote,attack:.48,background:true});
+          tone({from:frequency(note),length:interval*7.9,volume:menu?.019:boss?.022:.032,wave:'sine',at:nextNote,attack:.48,background:true});
         }
       }
       if(boss) {
@@ -163,11 +168,11 @@ export function createAudio(isMuted) {
             wave:'triangle',at:nextNote,background:true});
         }
       } else if(beat===0||beat===4) {
-        tone({from:frequency(chord[0]-12),length:interval*3.1,volume:.047,wave:'triangle',at:nextNote,attack:.07,background:true});
+        tone({from:frequency(chord[0]-12),length:interval*3.1,volume:menu?.027:.047,wave:'triangle',at:nextNote,attack:.07,background:true});
       }
       const note=score.melody[beat];
       if(note>=0) {
-        tone({from:frequency(chord[note]+12),length:interval*(boss?.82:1.7),volume:boss?.048:.037,wave:boss?'triangle':'sine',
+        tone({from:frequency(chord[note]+12),length:interval*(boss?.82:1.7),volume:menu?.025:boss?.048:.037,wave:boss?'triangle':'sine',
           at:nextNote,attack:.035,pan:beat%2?.28:-.24,background:true});
       }
       nextNote+=interval;
@@ -199,6 +204,14 @@ export function createAudio(isMuted) {
     wake,
     enemy,
     updateMusic,
+    beginMenu() {
+      if(score===menuScore) return;
+      stopNotes();
+      score=menuScore;
+      step=0;
+      paused=false;
+      adjustOutput();
+    },
     beginMission(regionId) {
       stopNotes();
       score=scores[regionId];

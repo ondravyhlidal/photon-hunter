@@ -805,3 +805,98 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
   font: 10px var(--mono);
   pointer-events: none;
 }
+
+.atlas-appearance {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--soft);
+  font: 11px var(--mono);
+  flex-wrap: wrap;
+}
+.atlas-appearance select {
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+body[data-theme="darkroom"]:not(.combat-mode) {
+  --base: #100608;
+  --panel: #1d0c0f;
+  --line: #57242b;
+  --text: #f6a4a0;
+  --soft: #d18483;
+  --mute: #b47173;
+  --cyan: #ff7369;
+  --amber: #ff9988;
+  --theme-active: #381318;
+  --theme-grid: #682b333f;
+  --theme-chart: sepia(1) hue-rotate(-41deg) saturate(1.7);
+}
+body[data-theme="ember"]:not(.combat-mode) {
+  --base: #140905;
+  --panel: #23110c;
+  --line: #62311f;
+  --text: #ffd1b3;
+  --soft: #dba98f;
+  --mute: #bb8b74;
+  --cyan: #ff9368;
+  --amber: #ffbe84;
+  --theme-active: #402015;
+  --theme-grid: #82442a38;
+  --theme-chart: sepia(1) hue-rotate(-23deg) saturate(1.85);
+}
+body[data-theme="ruby"]:not(.combat-mode) {
+  --base: #120811;
+  --panel: #21101d;
+  --line: #5e304c;
+  --text: #ffbdce;
+  --soft: #db97ae;
+  --mute: #b77c98;
+  --cyan: #ff83ac;
+  --amber: #ffab9d;
+  --theme-active: #3c1730;
+  --theme-grid: #7a3a683a;
+  --theme-chart: sepia(1) hue-rotate(-62deg) saturate(1.65);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) {
+  background-image: linear-gradient(var(--theme-grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--theme-grid) 1px,transparent 1px);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(
+  .console-rail,.brand .logo,.top-stats > .telemetry,.top-stats .icon,.secondary,.tabs button,
+  .game-difficulty select,.atlas-panel,.atlas-target,.atlas-mission,.atlas-target-label,.atlas-mission-code,
+  .mission-emblem,.mission-emblem-badge,.rig-picker select,.rig-picker input,.filter-setup select,.field-guide canvas
+) {
+  background-color: var(--panel);
+  border-color: var(--line);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(
+  .console-switchboard nav button.active,.tabs button.active,.secondary:not(:disabled):hover
+) {
+  background-color: var(--theme-active) !important;
+  border-color: var(--line) !important;
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(.atlas-disk canvas,.hero canvas) {
+  filter: var(--theme-chart);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) .atlas-target {
+  --target-color: var(--cyan) !important;
+  border-color: var(--target-color);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(.atlas-mission,.atlas-legend b) {
+  --marker-color: var(--cyan);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(.atlas-target,.atlas-mission)[data-sector-status="locked"],
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) .atlas-mission[data-mission-status="locked"] {
+  opacity: .7;
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) .schematic-part {
+  stroke: var(--cyan);
+  fill: var(--theme-active);
+}
+body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(.optic-schematic,.rig-drawing) {
+  background-color: var(--base);
+  border-color: var(--line);
+}

@@ -1,11 +1,11 @@
-import {createAudio} from './audio.js?v=14';
+import {createAudio} from './audio.js?v=31';
 import {bortleLevel,missionById,missions,regions,sectorCleared,unlocked} from './campaign.js?v=26';
 import {byId,canFly} from './equipment.js?v=29';
 import {createGame} from './game.js?v=29';
 import {openGuide} from './guide.js?v=28';
 import {renderPlayers} from './players.js?v=29';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=29';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=30';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=31';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -18,6 +18,25 @@ let screen='campaign', category='weapons', notice='', game, mission, flightView;
 const nextSector=()=>missions.find(mission=>unlocked(mission,state)&&!state.clearedMissions.includes(mission.id))?.sectorId??regions[0].id;
 let selected=nextSector();
 const playerLabel=document.querySelector('#player-label');
+
+const themeKey='photon-hunter-appearance';
+const themes=new Set(['observatory','darkroom','ember','ruby']);
+const requestedTheme=new URLSearchParams(location.search).get('theme');
+let savedTheme;
+try { savedTheme=localStorage.getItem(themeKey); } catch { /* Storage is optional. */ }
+document.body.dataset.theme=themes.has(requestedTheme)?requestedTheme:themes.has(savedTheme)?savedTheme:'observatory';
+
+function wakeMenu() {
+  if(screen!=='combat') audio.wake();
+}
+document.addEventListener('pointerdown',wakeMenu,{once:true});
+document.addEventListener('keydown',wakeMenu,{once:true});
+document.addEventListener('visibilitychange',()=>{
+  if(screen!=='combat') audio.setPaused(document.hidden);
+});
+window.setInterval(()=>{
+  if(screen!=='combat'&&!document.hidden) audio.updateMusic();
+},60);
 
 function header() {
   const xp=experience(state);
@@ -37,7 +56,8 @@ function header() {
 }
 function navigate(destination) {
   game?.dispose();game=null;
-  audio.stopMission();
+  if(destination==='combat') audio.stopMission();
+  else audio.beginMenu();
   flightView?.dispose();flightView=null;
   screen=destination;
   document.body.classList.toggle('combat-mode',screen==='combat');
@@ -97,6 +117,14 @@ function launch(region) {
 }
 main.addEventListener('change',event=>{
   const {id,value}=event.target;
+  if(id==='atlas-appearance'&&themes.has(value)) {
+    document.body.dataset.theme=value;
+    try { localStorage.setItem(themeKey,value); } catch { /* The theme still applies for this session. */ }
+    const url=new URL(location.href);
+    url.searchParams.delete('theme');
+    history.replaceState(history.state,'',url);
+    return;
+  }
   if(screen==='campaign'&&id==='game-bortle') {
     state.bortle=bortleLevel(Number(value));
     save();
