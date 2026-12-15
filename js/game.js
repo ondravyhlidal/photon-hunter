@@ -1,5 +1,5 @@
-import {createObservation} from './observations.js?v=26';
-import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
+import {createObservation} from './observations.js?v=27';
+import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js?v=27';
 import {enemies} from './enemies.js?v=24';
 import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=26';
 import {drawBossDefeat, drawEnemy, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=26';
@@ -32,6 +32,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   let pixelRatio=0;
   const mount=byId[loadout.mounts], weapon=byId[loadout.weapons];
   const accessories=new Set(loadout.accessories);
+  const usbProtection=accessories.has('cable-management')?byId['cable-management'].usbProtection:0;
   const camera=cameraFor(loadout);
   const sampling=Math.sqrt(camera.pixelSize/integratedCamera.pixelSize);
   const quantumGain=camera.qe/integratedCamera.qe;
@@ -369,6 +370,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     }
     if(time<nextFaultAt) return;
     const type=faultTypes[Math.floor(Math.random()*faultTypes.length)];
+    if(usbProtection&&type.kind.endsWith('-usb')&&Math.random()<usbProtection) {
+      nextFaultAt=time+randomInterval(24,38);
+      return;
+    }
     fault={...type,start:time,ends:time+type.duration,angle:player.angle};
     if(type.kind==='camera-usb') {
       for(let i=drops.length-1;i>=0;i--) {

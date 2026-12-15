@@ -59,6 +59,8 @@ const itemViews={
   heater:'<ellipse cx="176" cy="66" rx="43" ry="25"/><ellipse cx="176" cy="66" rx="35" ry="17"/><path d="M211 80q25 12 24 24h21m-4-4v8h9v-8z"/>',
   guide:'<path d="M123 54h94v24h-94z M111 58h12v16h-12z M139 54v24m57-24v24m-56 0v14h54V78"/><ellipse cx="216" cy="66" rx="7" ry="12"/><path d="M224 83h20m-10-10v20"/>',
   focus:'<path d="M137 52h55v39h-55zM192 60h25v23h-25zm26 5h12v13h-12zM145 53v38m9-38v38m9-38v38m9-38v38"/><circle cx="180" cy="71" r="5"/>',
+  'cable-management':'<path d="M124 53h21v17h-21z M211 74h21v17h-21z M145 61h49a16 16 0 0 1 0 32h-32a16 16 0 0 1 0-32m32 21h17M167 55v13m14-13v13m-14 19v13m14-13v13"/>',
+  'power-box':'<rect x="125" y="46" width="110" height="48" rx="4"/><path d="M135 57h22v11h-22zM165 76h12m5 0h12m5 0h12m5 0h12"/><circle cx="185" cy="61" r="4"/><circle cx="200" cy="61" r="4"/><circle cx="215" cy="61" r="4"/>',
   battery:'<path d="M128 46h104v49H128z M138 38h16v8m55-8h14v8m-73 21v16m-8-8h16m48 0h15"/>',
   'power-bank':'<path d="M123 50h117v42H123z M133 57h35v11h-35zm66 2h13v6h-13zm19 0h13v6h-13zM138 80h86"/>',
   'dark-calibration':'<path d="M140 32h80v72h-80z M150 42h60v52h-60z"/><path class="schematic-optic" d="M165 55h3m12 24h3m13-16h3m-44 20h3"/>',

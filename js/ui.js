@@ -1,9 +1,9 @@
 import {bonusMissions,bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=26';
-import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=26';
+import {catalog,labels,byId,filters,payload,cableSavings,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js?v=27';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=27';
 import {enemies} from './enemies.js?v=24';
 import {drawEnemy,paintCampaignMap,paintObservationIcon,paintSky} from './art.js?v=26';
-import {catalogueDrawing,rigDrawing} from './blueprints.js';
+import {catalogueDrawing,rigDrawing} from './blueprints.js?v=27';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
 export const controls = '<div class="controls"><span><kbd>W / S</kbd> <kbd>↑ / ↓</kbd> Slew toward / away</span><span><kbd>A / D</kbd> <kbd>← / →</kbd> Dither</span><span><kbd>Mouse</kbd> Align</span><span><kbd>LMB</kbd> Hold to expose · Release to shoot</span><span><kbd>G</kbd> Guiding</span><span><kbd>Q</kbd> GoTo</span><span><kbd>Esc</kbd> Pause</span></div>';
@@ -312,6 +312,7 @@ export function renderGear(main,screen,state,category,notice) {
   };
   main.innerHTML=heading(shopping?'Optical catalogue':'Rig engineering',shopping?'Equipment Shop':'Engineering Deck',shopping?'Upgrade your optics, mounts, cameras, and equipment.':`Payload ${payload(loadout).toFixed(2)}${mount?' / '+mount.payload:''} kg · Accessories ${loadout.accessories.length}${mount?' / '+mount.slots:''}`,shopping?'':mount?.name??'Mount required')+
     `${shopping?'':rigPicker(state,level)+rigOverview(loadout)}${!shopping&&!canFly(loadout)?'<p class="rig-required">Fit a mount and an optic before launching.</p>':''}${shopping?'':'<h2 class="manifest-title">Equipment Manifest</h2>'}<div class="tabs" aria-label="Equipment categories">${Object.entries(labels).map(([id,label])=>`<button class="${category===id?'active':''}" aria-pressed="${category===id}" data-category="${id}">${label}</button>`).join('')}</div>
+    ${!shopping&&loadout.accessories.includes('power-box')?`<p class="gear-note">Power Box · Short cables save ${cableSavings(loadout).toFixed(2)} kg. The box adds ${byId['power-box'].weight.toFixed(2)} kg, included in the payload above.</p>`: ''}
     ${category==='mounts'?'<p class="gear-note">Travel speeds are for unloaded mounts. Heavier equipment slows travel. Turn times show how quickly the mount can align with the cursor.</p>':''}
     ${category==='power'?`<p class="gear-note">${shopping?'Standard supply':powerFor(loadout).name} · ${shopping?defaultPower.capacity:powerFor(loadout).capacity} charge. Power supplies stay on the ground and use no payload weight or accessory slot.</p>`:''}
     ${category==='cameras'?`<p class="gear-note">${shopping?'Included on every rig':'Active camera'}: ${shopping?integratedCamera.name:cameraFor(loadout).name} · ${cameraStats(shopping?integratedCamera:cameraFor(loadout))}. Higher quantum efficiency captures more signal. Large pixels collect more during long exposures and widen the spread.</p>`:''}

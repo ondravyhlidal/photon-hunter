@@ -1,4 +1,4 @@
-import {spectralMultiplier} from './equipment.js';
+import {spectralMultiplier} from './equipment.js?v=27';
 import {drawObservationStar} from './art.js?v=26';
 
 const tau=Math.PI*2;
