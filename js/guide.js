@@ -1,4 +1,4 @@
-import {drawEnemy,drawPickup,paintObservationIcon} from './art.js?v=26';
+import {drawEnemy,drawPickup,paintObservationIcon} from './art.js?v=28';
 import {enemies} from './enemies.js?v=24';
 
 const descriptions={

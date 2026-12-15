@@ -291,6 +291,99 @@ export function drawSatelliteTrail(ctx,enemy,time) {
   ctx.restore();
 }
 
+const nebulaPalettes={
+  horsehead:{seed:8344,low:[92,23,56],high:[250,142,107],shape:(x,y,r)=>Math.exp(-Math.pow((x+.48*y)*3,2)-r*r*.65)},
+  blink:{seed:6826,low:[29,115,148],high:[170,252,238],shape:(x,y,r)=>Math.exp(-Math.pow((r-.62)*6,2))+.32*Math.exp(-Math.pow((r-.29)*9,2))},
+  bubble:{seed:7635,low:[87,54,151],high:[245,174,157],shape:(x,y,r)=>Math.exp(-Math.pow((r-.76)*9,2))*(.66+.34*x-.24*y)},
+  wing:{seed:6302,low:[96,35,140],high:[255,162,100],shape:(x,y)=>{
+    const width=.30+.42*(1-y)*.5;
+    const plume=Math.exp(-Math.pow(x/width,2)-Math.pow((y+.03)*1.6,2));
+    return plume*(.82+.24*Math.cos((x/width)*9+y*4));
+  }},
+  owl:{seed:97,low:[37,86,127],high:[155,230,215],shape:(x,y,r)=>.54*Math.exp(-r*r*2.2)+.62*Math.exp(-Math.pow((r-.69)*7,2))},
+  pleiades:{seed:45,low:[31,59,139],high:[123,195,255],shape:(x,y,r)=>Math.exp(-r*r*2.6)*(.64+.36*Math.cos(y*10+x*6))}
+};
+const nebulaTextures=new Map();
+
+function nebulaTexture(kind) {
+  if(nebulaTextures.has(kind)) return nebulaTextures.get(kind);
+  const {seed,low,high,shape}=nebulaPalettes[kind];
+  const canvas=document.createElement('canvas');
+  canvas.width=240;canvas.height=192;
+  const brush=canvas.getContext('2d'), pixels=brush.createImageData(canvas.width,canvas.height);
+  const noise=noiseField(randomGenerator(seed));
+  for(let y=0;y<canvas.height;y++) for(let x=0;x<canvas.width;x++) {
+    const u=2*x/(canvas.width-1)-1,v=2*y/(canvas.height-1)-1;
+    const radial=Math.hypot(u,v);
+    const detail=.58*noise(13+u*5,12+v*5)+.28*noise(32+u*16,33+v*16)+.14*noise(51+u*37,49+v*37);
+    const filament=noise(24+u*8+v*4,25+v*6);
+    const edge=Math.max(0,Math.min(1,(1-Math.max(Math.abs(u),Math.abs(v)))*8));
+    const emission=shape(u,v,radial+(filament-.5)*.11);
+    const light=Math.min(1,detail*.55+emission*.38);
+    const index=(y*canvas.width+x)*4;
+    for(let channel=0;channel<3;channel++) pixels.data[index+channel]=low[channel]+(high[channel]-low[channel])*light;
+    pixels.data[index+3]=255*Math.min(1,emission*(.28+detail*1.04))*edge;
+  }
+  brush.putImageData(pixels,0,0);
+  nebulaTextures.set(kind,canvas);
+  return canvas;
+}
+
+export function drawNebula(ctx,kind,x,y,width,height,opacity=1,angle=0) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.rotate(angle);
+  ctx.globalAlpha*=opacity;
+  ctx.drawImage(nebulaTexture(kind),-width/2,-height/2,width,height);
+  ctx.restore();
+}
+
+let horseheadSilhouette;
+export function drawObservationBody(ctx,kind,x,y,opening=0) {
+  ctx.save();
+  ctx.translate(x,y);
+  if(kind==='horsehead') {
+    drawNebula(ctx,'horsehead',5,5,420,368,1,-.38);
+    if(!horseheadSilhouette) horseheadSilhouette=new Path2D(
+      'M-130 144 C-111 100-105 70-76 50 C-57 37-54 15-48-7 C-43-25-38-48-26-57 L-20-67 L-9-56 C5-60 12-55 18-46 C26-39 34-32 48-27 C59-22 60-7 51 3 C45 12 33 11 22 7 L5 3 C-4 12-7 37-1 50 C6 69 29 88 47 103 C67 117 86 130 106 145 C48 158-46 162-130 144 Z');
+    const dust=ctx.createLinearGradient(-66,0,55,96);
+    dust.addColorStop(0,'#1b1427');dust.addColorStop(.58,'#100d1c');dust.addColorStop(1,'#130f21');
+    ctx.fillStyle=dust;ctx.fill(horseheadSilhouette);
+    ctx.strokeStyle='#e49d895e';ctx.lineWidth=1.5;ctx.stroke(horseheadSilhouette);
+    ctx.save();ctx.clip(horseheadSilhouette);
+    drawNebula(ctx,'horsehead',-48,92,190,145,.23,-.5);
+    ctx.restore();
+  } else if(kind==='blink') {
+    drawNebula(ctx,'blink',0,0,202,155,.53+opening*.45,-.28);
+    drawNebula(ctx,'blink',0,0,119,94,.58+opening*.42,.31);
+    if(opening>0) star(ctx,0,0,4+opening*9,'#c7fff2');
+  } else if(kind==='bubble') {
+    drawNebula(ctx,'bubble',0,0,294,294,1,-.2);
+    ctx.strokeStyle='#eca4a875';ctx.lineWidth=1.3;
+    ctx.beginPath();ctx.arc(0,0,111,0,tauForArt);ctx.stroke();
+    star(ctx,-12,8,7,'#ffd9a8');
+  } else if(kind==='butterfly') {
+    for(const side of [-1,1]) {
+      const tilt=(side<0?0:Math.PI)-.45+side*opening*.32;
+      drawNebula(ctx,'wing',side*27,side*(69+opening*36),180,222,1,tilt);
+      ctx.strokeStyle='#e99da13c';ctx.lineWidth=1.1;
+      for(const fan of [-1,0,1]) {
+        ctx.beginPath();
+        ctx.moveTo(side*8,side*14);
+        ctx.quadraticCurveTo(side*(21+fan*17),side*(63+opening*22),
+          side*(49+fan*31),side*(133+opening*35));
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle='#713d62';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(-26,12);ctx.quadraticCurveTo(0,-8,28,-10);ctx.stroke();
+    if(opening>.8) star(ctx,0,0,11,'#ffe0ab');
+  }
+  ctx.restore();
+}
+
+const tauForArt=Math.PI*2;
+
 export function drawObservationStar(ctx,x,y,radius,remaining) {
   ctx.save();
   ctx.strokeStyle=remaining>0?'#9de0df':'#8c9fb4';
@@ -310,11 +403,16 @@ export function drawObservationStar(ctx,x,y,radius,remaining) {
 
 export function paintObservationIcon(canvas,objective) {
   const ctx=canvas.getContext('2d');
-  const previews={
-    horsehead:[[420,345],[540,250],[640,301]],blink:[[515,300]],
-    bubble:[[365,280],[660,320]],butterfly:[[470,180],[510,300],[560,420]]
-  };
-  for(const [x,y] of objective.stars??previews[objective.kind]) {
+  if(objective.kind) {
+    ctx.save();
+    ctx.translate(canvas.width/2,canvas.height/2);
+    ctx.scale(.27,.27);
+    drawObservationBody(ctx,objective.kind,0,0,.8);
+    ctx.restore();
+    return;
+  }
+  drawNebula(ctx,'pleiades',canvas.width/2,canvas.height/2,canvas.width,canvas.height,.82);
+  for(const [x,y] of objective.stars) {
     drawObservationStar(ctx,(x-170)/700*canvas.width,y/600*canvas.height,3.8,1);
   }
 }
@@ -370,12 +468,14 @@ export function drawEnemy(ctx,e,time) {
     ctx.strokeRect(-5,-4,10,22);ctx.fillStyle='#ffddb6';
     ctx.beginPath();ctx.arc(0,-21,4,0,Math.PI*2);ctx.fill();
   } else if(kind==='owl') {
-    ctx.fillStyle='#192e43';
-    ctx.beginPath();ctx.arc(0,0,e.size,0,Math.PI*2);ctx.fill();ctx.stroke();
-    ctx.strokeStyle='#7badc066';
-    ctx.beginPath();ctx.ellipse(0,0,e.size*.87,e.size*.72,-.3,0,Math.PI*2);ctx.stroke();
+    ctx.shadowBlur=0;
+    drawNebula(ctx,'owl',0,0,e.size*2.45,e.size*2.45,1,.25);
+    ctx.strokeStyle='#b2e8cf70';ctx.lineWidth=1.1;
+    ctx.beginPath();ctx.arc(0,0,e.size,0,tauForArt);ctx.stroke();
     for(const eye of owlEyes(e,time)) {
-      ctx.strokeStyle='#fff0ab';ctx.fillStyle='#352841';ctx.shadowColor='#ffe38c';
+      ctx.fillStyle='#09101fc9';ctx.shadowBlur=0;
+      ctx.beginPath();ctx.ellipse(eye.x-e.x,eye.y-e.y,eye.radius*1.8,eye.radius*1.54,-.22,0,tauForArt);ctx.fill();
+      ctx.strokeStyle='#fff0ab';ctx.fillStyle='#352841';ctx.shadowColor='#ffe38c';ctx.shadowBlur=8;
       ctx.beginPath();ctx.arc(eye.x-e.x,eye.y-e.y,eye.radius,0,Math.PI*2);ctx.fill();ctx.stroke();
       ctx.fillStyle='#fff0ab';
       ctx.beginPath();ctx.arc(eye.x-e.x,eye.y-e.y,eye.radius*.36,0,Math.PI*2);ctx.fill();

@@ -2,7 +2,7 @@ import {bonusMissions,bortleLevel,bortleLevels,missions,randomBossDefeat,regions
 import {catalog,labels,byId,filters,payload,cableSavings,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js?v=27';
 import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=27';
 import {enemies} from './enemies.js?v=24';
-import {drawEnemy,paintCampaignMap,paintObservationIcon,paintSky} from './art.js?v=26';
+import {drawEnemy,paintCampaignMap,paintObservationIcon,paintSky} from './art.js?v=28';
 import {catalogueDrawing,rigDrawing} from './blueprints.js?v=27';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 

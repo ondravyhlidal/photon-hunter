@@ -1,8 +1,8 @@
-import {createObservation} from './observations.js?v=27';
+import {createObservation} from './observations.js?v=28';
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js?v=27';
 import {enemies} from './enemies.js?v=24';
 import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=26';
-import {drawBossDefeat, drawEnemy, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=26';
+import {drawBossDefeat, drawEnemy, drawNebula, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=28';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -750,6 +750,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     ctx.restore();
     for(const unit of visibleUnits) drawEnemy(ctx,unit,time);
     drawWeather();
+    if(observationStars) drawNebula(ctx,'pleiades',525,285,800,550,.62,-.25);
     if(observationStars) for(const star of observationStars) {
       drawObservationStar(ctx,star.x,star.y,objective.radius,Math.max(0,star.litUntil-time)/starDuration);
     }

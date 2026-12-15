@@ -1,5 +1,5 @@
 import {spectralMultiplier} from './equipment.js?v=27';
-import {drawObservationStar} from './art.js?v=26';
+import {drawObservationBody,drawObservationStar} from './art.js?v=28';
 
 const tau=Math.PI*2;
 const center={x:690,y:300};
@@ -91,34 +91,16 @@ export function createObservation(objective,difficulty) {
 
   function draw(ctx) {
     ctx.save();
+    const opening=isOpen()?1:phase>=warning&&phase<openAt?(phase-warning)/(openAt-warning):0;
+    drawObservationBody(ctx,kind,center.x,center.y,opening);
     ctx.lineWidth=2;
-    ctx.strokeStyle='#789daf';
-    ctx.fillStyle='#192940';
-    if(kind==='horsehead') {
-      ctx.beginPath();
-      ctx.moveTo(604,433);ctx.lineTo(625,335);ctx.lineTo(646,294);ctx.lineTo(652,251);
-      ctx.lineTo(690,239);ctx.lineTo(714,259);ctx.lineTo(737,276);ctx.lineTo(726,306);
-      ctx.lineTo(691,302);ctx.lineTo(685,350);ctx.lineTo(735,433);ctx.closePath();
-      ctx.fill();ctx.stroke();
-    } else if(kind==='bubble') {
-      ctx.beginPath();ctx.arc(center.x,center.y,111,0,tau);ctx.stroke();
-    } else if(kind==='butterfly') {
-      ctx.strokeStyle='#b174a5';
-      const opening=isOpen()?35:phase>=warning&&phase<openAt?35*(phase-warning)/(openAt-warning):0;
-      for(const sign of [-1,1]) {
-        ctx.beginPath();
-        ctx.ellipse(center.x,center.y+sign*(76+opening),52,86,sign*.28,0,tau);
-        ctx.fill();ctx.stroke();
-      }
-    } else {
-      ctx.beginPath();ctx.ellipse(center.x,center.y,56,41,-.25,0,tau);ctx.fill();ctx.stroke();
-    }
     for(const point of targets) {
       if(point.shield) {
         if(!point.shield.hp) continue;
         ctx.strokeStyle=point.shield.color;
         ctx.fillStyle=point.shield.color+'55';
         ctx.beginPath();ctx.arc(point.x,point.y,point.radius,0,tau);ctx.fill();ctx.stroke();
+        ctx.beginPath();ctx.arc(point.x,point.y,point.radius+4,-Math.PI/2,-Math.PI/2+tau*point.shield.hp/shieldHp);ctx.stroke();
         ctx.fillStyle=point.shield.color;
         ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='12px monospace';
         ctx.fillText(point.shield.band==='hydrogen'?'Hα':'OIII',point.x,point.y);
