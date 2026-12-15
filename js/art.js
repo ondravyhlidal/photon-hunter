@@ -310,7 +310,11 @@ export function drawObservationStar(ctx,x,y,radius,remaining) {
 
 export function paintObservationIcon(canvas,objective) {
   const ctx=canvas.getContext('2d');
-  for(const [x,y] of objective.stars) {
+  const previews={
+    horsehead:[[420,345],[540,250],[640,301]],blink:[[515,300]],
+    bubble:[[365,280],[660,320]],butterfly:[[470,180],[510,300],[560,420]]
+  };
+  for(const [x,y] of objective.stars??previews[objective.kind]) {
     drawObservationStar(ctx,(x-170)/700*canvas.width,y/600*canvas.height,3.8,1);
   }
 }

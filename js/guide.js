@@ -1,4 +1,4 @@
-import {drawEnemy,drawPickup,paintObservationIcon} from './art.js?v=25';
+import {drawEnemy,drawPickup,paintObservationIcon} from './art.js?v=26';
 import {enemies} from './enemies.js?v=24';
 
 const descriptions={
@@ -34,7 +34,7 @@ export function openGuide(container,mission) {
       `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley${pattern}. ${descriptions[boss.kind]}`;
     entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} ${mission.bonus?'Awards photons on defeat.':`Awards ${mission.bossXp} XP and checks for a level-up on defeat.`}`});
   } else {
-    entries.push({name:'Seven Sisters',objective:mission.objective,description:`${mission.briefing} A wide exposure can light neighboring stars together. With a narrow beam, aim at each one in turn and refresh any star whose ring is nearly empty.`});
+    entries.push({name:mission.mission,objective:mission.objective,description:mission.briefing+(mission.objective.stars?' A wide exposure can light neighboring stars together. With a narrow beam, refresh any star whose ring is nearly empty.':'')});
   }
   const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}</p></div></li>`;
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${mission.mission.toUpperCase()}</div><h2 id="guide-title">Field guide</h2></div><form method="dialog"><button class="secondary" autofocus>Close</button></form></header>

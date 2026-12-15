@@ -1,7 +1,8 @@
+import {createObservation} from './observations.js?v=26';
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
 import {enemies} from './enemies.js?v=24';
-import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=25';
-import {drawBossDefeat, drawEnemy, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=25';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=26';
+import {drawBossDefeat, drawEnemy, drawObservationStar, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=26';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -42,9 +43,10 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
   const input={keys:new Set(),touchX:0,touchY:0,aimAngle:null,pointer:{x:width*.78,y:height/2}};
   const units=[], shots=[], drops=[], particles=[];
   const objective=region.objective;
-  const observationStars=objective?.stars.map(([x,y])=>({x,y,litUntil:0}));
-  const starDuration=objective?objective.duration-difficulty*objective.bortleStep:0;
+  const observationStars=objective?.stars?.map(([x,y])=>({x,y,litUntil:0}));
+  const starDuration=observationStars?objective.duration-difficulty*objective.bortleStep:0;
   let litStars=0;
+  const observation=objective?.kind?createObservation(objective,difficulty):null;
   const listeners=new AbortController();
   const listen=(target,type,fn) => target.addEventListener(type,fn,{signal:listeners.signal});
   const mass=payload(loadout);
@@ -653,13 +655,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     const eyes=owl?owlEyes(owl,time):null;
     for(let i=shots.length-1;i>=0;i--) {
       const shot=shots[i];
-      const from=(owl||observationStars)&&!shot.hostile?{x:shot.x,y:shot.y}:null;
+      const from=(owl||objective)&&!shot.hostile?{x:shot.x,y:shot.y}:null;
       shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
       if(shot.x<0||shot.x>width||shot.y<0||shot.y>height) shot.life=0;
       if(shot.hostile&&shot.life>0&&distance(shot,player)<shot.radius+11) {
         hitPlayer(shot.damage,shot.source);shot.life=0;
       }
-      if(shot.life>0&&lightStar(shot,from)) {
+      if(shot.life>0&&(lightStar(shot,from)||(!shot.hostile&&observation?.hit(shot,from,passesWithin)))) {
         shots.splice(i,1);
         continue;
       }
@@ -746,6 +748,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     if(observationStars) for(const star of observationStars) {
       drawObservationStar(ctx,star.x,star.y,objective.radius,Math.max(0,star.litUntil-time)/starDuration);
     }
+    observation?.draw(ctx);
     drawShip(ctx,player,mount,weapon,shieldStates);
     if(finished) {
       if(defeatedBoss&&outroProgress<1) drawBossDefeat(ctx,defeatedBoss,outroProgress,time);
@@ -764,11 +767,13 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     if(!flightStopped()) {
       time+=dt;
       audio.updateMusic();
-      updateWeather(dt);updateFault();movePlayer(dt);moveEnemies(dt);moveShots(dt);moveEffects(dt);
+      updateWeather(dt);updateFault();movePlayer(dt);moveEnemies(dt);
+      observation?.update(time,dt,player,exposure,guiding,shoot);
+      moveShots(dt);moveEffects(dt);
       if(observationStars) litStars=observationStars.filter(star=>star.litUntil>time).length;
-      if(defeatedBoss||(observationStars&&litStars===observationStars.length)) finish(true);
+      if(defeatedBoss||(observationStars&&litStars===observationStars.length)||(observation&&observation.progress>=observation.goal)) finish(true);
       else if(player.battery<=0) finish(false);
-      else if(!observationStars) updateWaves();
+      else if(!objective) updateWaves();
     }
     if(finished) {
       const elapsed=now-ending.start;
@@ -778,7 +783,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
       return;
     }
     const boss=units.find(enemy=>enemy.kind==='boss'||enemy.elite);
-    callbacks.hud({litStars,battery:clamp(player.battery,0,maximum),maximum,shields:shieldStates,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
+    callbacks.hud({litStars,observation:observation&&{progress:observation.progress,goal:observation.goal,status:observation.status()},battery:clamp(player.battery,0,maximum),maximum,shields:shieldStates,motion,wave:wave+1,boss,filter:activeFilter,activePosition,
       faultKind:fault?.kind,toast:fault?.notice??(time<toastUntil?toast:''),time,exposure:exposure?.seconds??pendingExposure?.seconds??0,
       queued:pendingExposure!==null,guiding,guideInstalled,stackingRemaining:Math.max(0,stackingUntil-time)});
     draw();

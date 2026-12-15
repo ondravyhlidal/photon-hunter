@@ -74,6 +74,27 @@ export const bonusMissions=[{
     duration:18,
     bortleStep:.9
   }
+},{
+  id:'orion-b33',sectorId:'orion',name:'Orion',mission:'B33 · The Horsehead Nebula',bonus:true,
+  waves:[],reward:440,unlockHint:'Complete all three main Orion missions.',
+  briefing:'Hold an exposure on the marker along the dark rim to reveal its weak point, then release to hit it. Stay steady or use autoguiding to track while dodging.',
+  objective:{kind:'horsehead',complete:'The dark rim revealed its hidden detail.'}
+},{
+  id:'cygnus-ngc6826',sectorId:'cygnus',name:'Cygnus',mission:'NGC 6826 · Blinking Planetary',bonus:true,
+  waves:[],reward:480,unlockHint:'Complete all three main Cygnus missions.',
+  briefing:'Watch for the flash warning. Land three snapshots of 0.38 seconds or less while the core is open, one per opening.',
+  objective:{kind:'blink',complete:'Three snapshots captured the blinking core.'}
+},{
+  id:'cassiopeia-ngc7635',sectorId:'cassiopeia',name:'Cassiopeia',mission:'NGC 7635 · The Bubble Nebula',bonus:true,
+  waves:[],reward:500,unlockHint:'Complete all three main Cassiopeia missions.',
+  briefing:'Break the two orbiting Hα and OIII shields. Matching single-band filters hit hardest. An Hα/OIII dual-band filter works against both.',
+  objective:{kind:'bubble',complete:'Both spectral shields were resolved.'}
+},{
+  id:'scorpius-ngc6302',sectorId:'scorpius',name:'Scorpius',mission:'NGC 6302 · The Butterfly Nebula',bonus:true,
+  waves:[],reward:540,unlockHint:'Complete all three main Scorpius missions.',
+  briefing:'Dodge the volleys from both wings. When the wings start to open, line up a shot at the center. Land three hits, one per opening.',
+  objective:{kind:'butterfly',complete:'Three hits resolved the center between the wings.'}
+
 }];
 export const missionById=Object.fromEntries([...missions,...bonusMissions].map(mission=>[mission.id,mission]));
 

@@ -118,3 +118,12 @@ A meridian flip rotates the rig 180° and briefly pauses steering and shooting. 
 ### Audio
 
 Boss arrivals fade in and out at the center of the playfield. Boss victories show any new level there and in the Observation Log. A faster boss theme takes over when the boss arrives. Missions have original synthesized ambient music and enemy movement, volley, and destruction sounds. Nearby enemies are louder, with stereo position where supported. Use Sound off to enable music and effects together and hear a short confirmation tone. The sound toggle remembers your preference, and pausing quiets the flight. Audio starts after a user action and needs no downloaded audio files.
+
+### Bonus observations
+
+Each constellation has one bonus observation outside the 18-mission campaign. Orion, Cygnus, Cassiopeia, and Scorpius each open their bonus after the sector’s three main missions.
+
+- **B33 · The Horsehead Nebula:** Track the rim during an exposure to reveal a weak point. Autoguiding lets you keep the signal while dodging. [NASA image](https://science.nasa.gov/asset/hubble/the-horsehead-nebula/)
+- **NGC 6826 · Blinking Planetary:** Watch the warning flash and land three snapshots, one per opening. [ESA/Hubble image](https://esahubble.org/images/opo9738d/)
+- **NGC 7635 · The Bubble Nebula:** Resolve both orbiting spectral shields. Hα and OIII single-band filters are strongest against their matching shields, and Hα/OIII dual-band matches both. [NASA image](https://science.nasa.gov/asset/hubble/bubble-nebula-ngc-7635/)
+- **NGC 6302 · The Butterfly Nebula:** Dodge the wing volleys and land three center hits as the wings open. [NASA image](https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-caldwell-catalog/caldwell-69/)

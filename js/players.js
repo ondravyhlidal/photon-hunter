@@ -1,4 +1,4 @@
-import {experience,rankName} from './storage.js?v=25';
+import {experience,rankName} from './storage.js?v=26';
 
 function confirmPlayer(container,player,action,onAction,lastPlayer) {
   const restart=action==='restart';
