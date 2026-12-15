@@ -1,4 +1,4 @@
-import {byId,processingItems} from './equipment.js?v=27';
+import {byId,processingItems} from './equipment.js?v=28';
 import {bortleLevel,defaultBortle,regions} from './campaign.js?v=26';
 
 const legacyKey = 'photon-hunter-v1';

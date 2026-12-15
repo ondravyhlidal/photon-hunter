@@ -43,7 +43,7 @@ export const accessories = [
   {id:'cooler', name:'Active Cooling', weight:.40, energy:.24, shieldAgainst:'dark-pixel', shield:30, recharge:6, rechargeDelay:2.5, shieldName:'Cooling shield', shieldColor:'#8fe4ff', meter:'thermal', level:2, price:155, description:'Powers a 30-point shield against Dark Pixels. The shield recharges after 2.5 seconds without a Dark Pixel hit. Uses battery charge in flight.'},
   {id:'heater', name:'Dew heater', weight:.25, energy:.13, level:3, price:185, description:'Protects optics from clouds and debuffs.'},
   {id:'guide', name:'Autoguiding', weight:.45, energy:.25, level:5, price:340, description:'Reduces long-exposure drift and preserves concentrated shot power. Use G to toggle guiding in flight.'},
-  {id:'cable-management', name:'Cable Management', weight:.04, usbProtection:.65, level:2, price:145, description:'Strain relief prevents 65% of mount and camera USB dropouts.'},
+  {id:'cable-management', name:'Cable Management', weight:.04, usbProtection:.65, level:6, price:145, description:'Strain relief prevents 65% of mount and camera USB dropouts.'},
   {id:'power-box', name:'Power Box', weight:.08, level:4, price:310, description:'Shorter cables save payload on the camera, filter wheel, and powered accessories. Uses one accessory slot.'},
   {id:'focus', name:'Electronic focuser', weight:.35, energy:.14, level:7, price:525, description:'Reduces shot dispersion around each beam.'}
 ];
