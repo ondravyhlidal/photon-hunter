@@ -1,8 +1,8 @@
-import {bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=15';
+import {bonusMissions,bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=24';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=15';
-import {enemies} from './enemies.js?v=8';
-import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=19';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=24';
+import {enemies} from './enemies.js?v=24';
+import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=24';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
@@ -41,7 +41,7 @@ function atlasMarkers(region,state,selected) {
 }
 
 export function renderCampaign(main,state,selected) {
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation or mission marker.',`${state.clearedMissions.length} / ${missions.length} MISSIONS CLEARED`)+
+  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation or mission marker.',`${missions.filter(mission=>state.clearedMissions.includes(mission.id)).length} / ${missions.length} MISSIONS CLEARED`)+
     `<section class="atlas-panel" aria-label="Campaign star map">
       <div class="atlas-toolbar">
         <span>North celestial pole · Rim −60° declination</span>
@@ -183,12 +183,13 @@ function openSectorMissions(main,state,region,selectedMission) {
   const dialog=document.createElement('dialog');
   dialog.className='field-guide sector-dialog';
   dialog.setAttribute('aria-labelledby','sector-title');
+  const entries=[...region.missions,...bonusMissions.filter(mission=>mission.sectorId===region.id)];
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${region.difficulty} · ${status(region,state)}</div>
       <h2 id="sector-title">${region.name}</h2></div>
       <form method="dialog"><button class="secondary" autofocus>Close</button></form></header>
     <div class="guide-body">
       <p>${region.description}</p>
-      <ol class="sector-missions">${region.missions.map(mission=>{
+      <ol class="sector-missions">${entries.map(mission=>{
         const available=unlocked(mission,state),cleared=state.clearedMissions.includes(mission.id);
         const status=missionState(mission,state);
         const badge=cleared?'✓':available?'▶':'🔒';
@@ -198,8 +199,10 @@ function openSectorMissions(main,state,region,selectedMission) {
             <span class="mission-emblem-badge">${badge}</span>
           </div>
           <div class="mission-entry">
+          ${mission.bonus?'<span class="mission-state">Bonus Observation</span>':''}
           <span class="mission-state">${status}</span>
           <strong>${mission.mission}</strong><small>${mission.boss.name}</small>
+          ${mission.bonus?`<p>Recommended: ${mission.recommendedRig}. ${available?'Aim for the two moving eyes.':'Complete all three Ursa Major missions and reach level 8.'}</p>`:''}
           <div class="region-actions">
             <button class="secondary" data-guide="${mission.id}" aria-haspopup="dialog" aria-label="Field guide for ${mission.mission}">Field guide</button>
             ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${available&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
@@ -207,7 +210,7 @@ function openSectorMissions(main,state,region,selectedMission) {
       }).join('')}</ol>
     </div>`;
   for(const canvas of dialog.querySelectorAll('[data-mission-icon]')) {
-    const {boss}=region.missions.find(mission=>mission.id===canvas.dataset.missionIcon);
+    const {boss}=entries.find(mission=>mission.id===canvas.dataset.missionIcon);
     const def=enemies[boss.kind],ctx=canvas.getContext('2d');
     ctx.translate(56,56);
     if(boss.kind==='boss') ctx.scale(.7,.7);
@@ -600,12 +603,12 @@ function levelTitle(level) {
 }
 function resultMarkup(region,success,stats,state,defeatLine,startingLevel) {
   const level=experience(state).level;
-  const next=missions[missions.indexOf(region)+1];
+  const next=region.bonus?null:missions[missions.indexOf(region)+1];
   const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
     <div class="eyebrow">${region.name.toUpperCase()}</div>
     <h2 id="flight-results" tabindex="-1">Observation Log</h2>
-    <h3 class="observation-status">${success?'Mission cleared':'Parking mount...'}</h3>
+    <h3 class="observation-status">${success?(region.bonus?'Bonus observation complete':'Mission cleared'):'Parking mount...'}</h3>
     <p>${success?defeatLine:'Battery depleted. You kept the photons and experience you earned.'}</p>
     ${level>startingLevel?`<p class="result-level">Level up · ${levelTitle(level)}</p>`: ''}
     <div class="summary">${metrics.map(([key,value])=>`<div class="metric"><small>${key}</small><strong>${value}</strong></div>`).join('')}</div>

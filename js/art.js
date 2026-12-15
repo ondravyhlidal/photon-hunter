@@ -291,6 +291,16 @@ export function drawSatelliteTrail(ctx,enemy,time) {
   ctx.restore();
 }
 
+export function owlEyes(enemy,time) {
+  const phase=time*1.6+enemy.phase;
+  const drift=Math.sin(phase*1.27)*enemy.size*.13;
+  return [-1,1].map(side=>({
+    x:enemy.x+side*enemy.size*(.37+.08*Math.sin(phase))+drift,
+    y:enemy.y+enemy.size*(-.13+.16*Math.sin(phase+side*.65)),
+    radius:enemy.size*.115
+  }));
+}
+
 export function drawEnemy(ctx,e,time) {
   const {kind,def} = e;
   ctx.save();ctx.translate(e.x,e.y);
@@ -331,6 +341,17 @@ export function drawEnemy(ctx,e,time) {
     polygon(ctx,[[-15,18],[0,-21],[15,18]]);
     ctx.strokeRect(-5,-4,10,22);ctx.fillStyle='#ffddb6';
     ctx.beginPath();ctx.arc(0,-21,4,0,Math.PI*2);ctx.fill();
+  } else if(kind==='owl') {
+    ctx.fillStyle='#192e43';
+    ctx.beginPath();ctx.arc(0,0,e.size,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#7badc066';
+    ctx.beginPath();ctx.ellipse(0,0,e.size*.87,e.size*.72,-.3,0,Math.PI*2);ctx.stroke();
+    for(const eye of owlEyes(e,time)) {
+      ctx.strokeStyle='#fff0ab';ctx.fillStyle='#352841';ctx.shadowColor='#ffe38c';
+      ctx.beginPath();ctx.arc(eye.x-e.x,eye.y-e.y,eye.radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff0ab';
+      ctx.beginPath();ctx.arc(eye.x-e.x,eye.y-e.y,eye.radius*.36,0,Math.PI*2);ctx.fill();
+    }
   } else if(kind==='boss') {
     ctx.rotate(e.angle);
     for(const side of [-1,1]) {

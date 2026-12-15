@@ -1,11 +1,11 @@
 import {createAudio} from './audio.js?v=14';
-import {bortleLevel,missions,regions,sectorCleared,unlocked} from './campaign.js?v=15';
+import {bortleLevel,missionById,missions,regions,sectorCleared,unlocked} from './campaign.js?v=24';
 import {byId,canFly} from './equipment.js';
-import {createGame} from './game.js?v=23';
-import {openGuide} from './guide.js?v=15';
-import {renderPlayers} from './players.js?v=15';
-import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=15';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=23';
+import {createGame} from './game.js?v=24';
+import {openGuide} from './guide.js?v=24';
+import {renderPlayers} from './players.js?v=24';
+import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=24';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=24';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -82,11 +82,13 @@ function launch(region) {
     end(success,stats,animate) {
       if(success) {
         if(!state.clearedMissions.includes(region.id)) state.clearedMissions.push(region.id);
-        const sector=regions.find(entry=>entry.id===region.sectorId);
-        const cleared=sector.missions.filter(entry=>state.clearedMissions.includes(entry.id)).length;
-        if(sectorCleared(sector,state)&&!state.conquered.includes(sector.id)) state.conquered.push(sector.id);
-        state.level=Math.max(state.level,Math.min(sector.levels[cleared-1],levelForXp(state.xp)));
-        selected=nextSector();
+        if(!region.bonus) {
+          const sector=regions.find(entry=>entry.id===region.sectorId);
+          const cleared=sector.missions.filter(entry=>state.clearedMissions.includes(entry.id)).length;
+          if(sectorCleared(sector,state)&&!state.conquered.includes(sector.id)) state.conquered.push(sector.id);
+          state.level=Math.max(state.level,Math.min(sector.levels[cleared-1],levelForXp(state.xp)));
+          selected=nextSector();
+        }
         header();
       }
       save();view.results(success,stats,animate);
@@ -143,8 +145,8 @@ document.addEventListener('click',event=>{
     return;
   }
   if(destination) {notice='';navigate(destination);return;}
-  if(guide) openGuide(main,missions.find(entry=>entry.id===guide));
-  if(missionId) launch(missions.find(entry=>entry.id===missionId));
+  if(guide) openGuide(main,missionById[guide]);
+  if(missionId) launch(missionById[missionId]);
   if(tab) {
     category=tab;notice='';navigate(screen);
     main.querySelector(`[data-category="${tab}"]`).focus({preventScroll:true});

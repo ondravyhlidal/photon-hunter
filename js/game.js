@@ -1,7 +1,7 @@
 import {byId, cameraFor, integratedCamera, maxExposure, payload, powerFor, processingItems, shieldsFor, spectralMultiplier, wheelFilters} from './equipment.js';
-import {enemies} from './enemies.js?v=8';
-import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=15';
-import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, paintDriftingCloud, paintSky} from './art.js?v=19';
+import {enemies} from './enemies.js?v=24';
+import {bortleLevel,defaultBortle,waveGroupCount,waveGroups} from './campaign.js?v=24';
+import {drawBossDefeat, drawEnemy, drawPickup, drawProjectile, drawSatelliteTrail, drawShip, owlEyes, paintDriftingCloud, paintSky} from './art.js?v=24';
 
 const tau=Math.PI*2;
 const clamp=(value,min,max) => Math.max(min,Math.min(max,value));
@@ -308,7 +308,7 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     const bossWave=roster[0]==='boss';
     if(bossWave) {
       if(sequence===0) {
-        spawn(region.boss.kind);
+        spawn(region.boss.kind,region.boss.kind!=='boss');
         audio.beginBoss();
         sequence++;
         if(region.batteryCarrier) {
@@ -621,22 +621,40 @@ export function createGame(canvas,region,loadout,audio,callbacks,bortle,touchCon
     burst(enemy.x,enemy.y,enemy.def.color,enemy.elite||enemy.kind==='boss'?50:23);
     soundEnemy('destroy',enemy,distance(enemy,player));
   }
+  function passesWithin(from,to,point,radius) {
+    const dx=to.x-from.x,dy=to.y-from.y;
+    const length=dx*dx+dy*dy;
+    const t=length?clamp(((point.x-from.x)*dx+(point.y-from.y)*dy)/length,0,1):0;
+    return (from.x+t*dx-point.x)**2+(from.y+t*dy-point.y)**2<=radius**2;
+  }
+  function owlHit(owl,eyes,shot,from) {
+    if(eyes.some(eye=>passesWithin(from,shot,eye,eye.radius+Math.min(shot.radius,2.5)))) return 1.65;
+    const radius=owl.size+shot.radius;
+    // Let the exposure cross the shell before resolving a hull hit, so either eye remains reachable.
+    shot.owlHull ||= passesWithin(from,shot,owl,radius);
+    const leavesShell=distance(shot,owl)>=radius||shot.life<=0;
+    return shot.owlHull&&leavesShell?.22:0;
+  }
   function moveShots(dt) {
+    const owl=units.find(unit=>unit.kind==='owl'&&unit.hp>0);
+    const eyes=owl?owlEyes(owl,time):null;
     for(let i=shots.length-1;i>=0;i--) {
       const shot=shots[i];
+      const from=owl&&!shot.hostile?{x:shot.x,y:shot.y}:null;
       shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.life-=dt;
       if(shot.x<0||shot.x>width||shot.y<0||shot.y>height) shot.life=0;
       if(shot.hostile&&shot.life>0&&distance(shot,player)<shot.radius+11) {
         hitPlayer(shot.damage,shot.source);shot.life=0;
       }
-      if(!shot.hostile&&shot.life>0) {
-        const enemy=units.find(unit=>unit.hp>0&&distance(shot,unit)<unit.size+shot.radius);
+      const hit=from&&owl.hp>0?owlHit(owl,eyes,shot,from):0;
+      if(!shot.hostile&&(shot.life>0||hit)) {
+        const enemy=hit?owl:units.find(unit=>unit.hp>0&&unit.kind!=='owl'&&distance(shot,unit)<unit.size+shot.radius);
         if(enemy) {
           const shield=enemy.shield||(enemy.covered?'light':null);
           const spectral=spectralMultiplier(shot.filter,shield);
           const armor=enemy.def.armor??1;
           const penetration=Math.min(.99,armor+weapon.focal/1800);
-          enemy.hp-=shot.damage*spectral*penetration;
+          enemy.hp-=shot.damage*spectral*penetration*(hit||1);
           if(enemy.hp<=0) eliminate(enemy);
           else burst(shot.x,shot.y,shot.color,4);
           shot.life=0;

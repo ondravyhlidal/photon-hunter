@@ -1,4 +1,4 @@
-import {enemies} from './enemies.js?v=8';
+import {enemies} from './enemies.js?v=24';
 
 export const defaultBortle=5;
 export const bortleLevels=[1,2,3,4,5,6,7,8,9];
@@ -57,7 +57,18 @@ export const regions=sectors.map(({missions:entries,...sector})=>({...sector,mis
 })}));
 export const missions=regions.flatMap(region=>region.missions);
 
+export const bonusMissions=[{
+  id:'ursa-m97',sectorId:'ursa',name:'Ursa Major',mission:'M97 · The Owl Nebula',bonus:true,
+  boss:{kind:'owl',name:'The Owl Nebula',fire:2.1,volley:3},waves:[['boss']],
+  reward:420,bossXp:0,recommendedRig:'1500 mm SCT'
+}];
+export const missionById=Object.fromEntries([...missions,...bonusMissions].map(mission=>[mission.id,mission]));
+
 export function unlocked(mission,state) {
+  if(mission.bonus) {
+    const sector=regions.find(region=>region.id===mission.sectorId);
+    return state.level>=8&&sectorCleared(sector,state);
+  }
   const index=missions.indexOf(mission);
   if(index<0) return false;
   const previous=missions[index-1];

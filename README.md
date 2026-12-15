@@ -8,6 +8,8 @@ Photon Hunter is a browser space shooter about a universe that has had enough of
 
 The public build runs directly in a modern browser without an account or installation. On phones, rotate to landscape for combat. Progress is saved in the current browser for this site.
 
+M97 · The Owl Nebula is a bonus observation in Ursa Major. It opens after all three Ursa Major missions are cleared and the player reaches level 8. Aim at the two moving eyes. A 1500 mm SCT is recommended, and any flight-ready rig can launch. The bonus awards photons and has its own saved clear without contributing to campaign progress.
+
 ## Screenshots
 
 | Sky Atlas | Equipment Shop |

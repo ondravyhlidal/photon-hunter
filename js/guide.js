@@ -1,5 +1,5 @@
-import {drawEnemy,drawPickup} from './art.js?v=19';
-import {enemies} from './enemies.js?v=8';
+import {drawEnemy,drawPickup} from './art.js?v=24';
+import {enemies} from './enemies.js?v=24';
 
 const descriptions={
   pixel:'Tiny sensor defects with a grudge. They rush in packs and try to run straight into your mount.',
@@ -12,6 +12,7 @@ const descriptions={
   hydrogen:'An orbiting guardian that fires three bolts at a time. H-alpha punches through its red shield.',
   oxygen:'A fast guardian with a cyan shield. Switch to a filter that passes OIII to hit it harder.',
   sulfur:'An orbiting guardian that fires three bolts at a time. SII/OIII cuts through its amber sulfur shield.',
+  owl:'Aim at either of the two small moving eyes. The shell still takes reduced damage. A long focal length concentrates the exposure.',
   boss:'The pulsar starts with aimed bursts. As the Crab weakens, the cannon switches to increasingly dense spinning volleys.'
 };
 const pickups=[
@@ -30,7 +31,7 @@ export function openGuide(container,mission) {
   const pattern=boss.pattern==='ring'?' in a spinning ring':boss.pattern==='sweep'?' in a sweeping fan':'';
   const tactics=boss.kind==='boss'?descriptions.boss:
     `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley${pattern}. ${descriptions[boss.kind]}`;
-  entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} Awards ${mission.bossXp} XP and checks for a level-up on defeat.`});
+  entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} ${mission.bonus?'Awards photons on defeat.':`Awards ${mission.bossXp} XP and checks for a level-up on defeat.`}`});
   const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}</p></div></li>`;
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${mission.mission.toUpperCase()}</div><h2 id="guide-title">Field guide</h2></div><form method="dialog"><button class="secondary" autofocus>Close</button></form></header>
     <div class="guide-body"><p>Drifting clouds block sight across their densest areas. Enemies lose sight of you there, and GoTo loses its lock.</p><h3>Enemies</h3><ul>${entries.map(row).join('')}</ul><h3>Pickups</h3><ul>${pickups.map(row).join('')}</ul></div>`;
