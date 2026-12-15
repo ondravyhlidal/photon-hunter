@@ -900,3 +900,73 @@ body[data-theme]:not([data-theme="observatory"]):not(.combat-mode) :is(.optic-sc
   background-color: var(--base);
   border-color: var(--line);
 }
+
+body.atlas-mode {
+  display: grid;
+  grid-template-rows: auto auto minmax(0,1fr);
+  height: 100dvh;
+  overflow: hidden;
+}
+body.atlas-mode .console-wrap { width: calc(100% - 24px); max-width: none; }
+body.atlas-mode .top { min-height: 48px; padding-block: 4px; }
+body.atlas-mode .brand .logo { width: 31px; height: 31px; }
+body.atlas-mode .shell { min-height: 0; overflow: hidden; }
+body.atlas-mode #main { width: 100%; height: 100%; padding: 0; }
+.atlas-mode .atlas-panel {
+  display: grid;
+  height: 100%;
+  grid-template-areas: "title title" "chart zoom" "footer footer";
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  border: 0;
+}
+.atlas-mode .atlas-toolbar {
+  grid-area: title;
+  justify-content: start;
+  gap: 6px 12px;
+  padding: 4px 12px;
+}
+.atlas-toolbar h1 { margin: 0; font-size: 15px; letter-spacing: 0; }
+.atlas-progress { margin-left: auto; }
+.atlas-mode .atlas-viewport {
+  grid-area: chart;
+  height: 100%;
+  max-height: none;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.atlas-mode .atlas-controls {
+  grid-area: zoom;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: start;
+  padding: 7px;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+.atlas-mode .atlas-controls button { min-width: 34px; min-height: 34px; font-size: 15px; }
+.atlas-footer {
+  grid-area: footer;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px 14px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.atlas-mode .atlas-legend { justify-content: flex-start; gap: 4px 10px; border: 0; padding: 2px 0; }
+.atlas-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.atlas-settings select { max-width: 145px; }
+@media (max-width: 720px) {
+  body.atlas-mode .console-wrap { width: calc(100% - 12px); }
+  body.atlas-mode .brand small,.atlas-coordinates { display: none; }
+  body.atlas-mode .profile-telemetry { min-width: 0; }
+  .atlas-mode .atlas-panel { grid-template-areas: "title zoom" "chart chart" "footer footer"; }
+  .atlas-mode .atlas-controls { flex-direction: row; padding: 2px 5px; border-bottom: 1px solid var(--line); }
+  .atlas-mode .atlas-controls button { min-width: 27px; min-height: 26px; padding: 2px 4px; }
+  .atlas-mode .atlas-toolbar { padding-inline: 5px; }
+  .atlas-mode .atlas-progress { margin-left: auto; font-size: 9px; }
+  .atlas-footer { padding-inline: 6px; }
+}

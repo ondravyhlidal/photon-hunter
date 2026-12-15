@@ -5,7 +5,7 @@ import {createGame} from './game.js?v=29';
 import {openGuide} from './guide.js?v=28';
 import {renderPlayers} from './players.js?v=29';
 import {activePlayer,addPlayer,currentRig,emptyLoadout,experience,levelForXp,load,players,rankName,removePlayer,restartPlayer,rigCapacity,save,selectPlayer} from './storage.js?v=29';
-import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=31';
+import {changeFilter,changeGear,renderCampaign,renderCombat,renderGear,renderHome} from './ui.js?v=32';
 
 let state=load();
 const main=document.querySelector('#main');
@@ -61,6 +61,7 @@ function navigate(destination) {
   flightView?.dispose();flightView=null;
   screen=destination;
   document.body.classList.toggle('combat-mode',screen==='combat');
+  document.body.classList.toggle('atlas-mode',screen==='campaign');
   document.querySelectorAll('nav [data-screen]').forEach(button=>{
     button.classList.toggle('active',button.dataset.screen===screen);
     if(button.dataset.screen===screen) button.setAttribute('aria-current','page');

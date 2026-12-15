@@ -41,42 +41,45 @@ function atlasMarkers(region,state,selected) {
 }
 
 export function renderCampaign(main,state,selected) {
-  main.innerHTML=heading('Equatorial charts / J2000','Sky Atlas','Drag to pan, scroll or pinch to zoom, and select a constellation or mission marker.',`${missions.filter(mission=>state.clearedMissions.includes(mission.id)).length} / ${missions.length} MISSIONS CLEARED`)+
-    `<section class="atlas-panel" aria-label="Campaign star map">
-      <div class="atlas-toolbar">
-        <span>North celestial pole · Rim −60° declination</span>
-        <div class="atlas-controls" aria-label="Chart zoom">
-          <button type="button" class="secondary" data-chart-zoom="out" aria-label="Zoom out">−</button>
-          <button type="button" class="secondary" data-chart-zoom="in" aria-label="Zoom in">+</button>
-          <button type="button" class="secondary" data-chart-zoom="reset">Reset view</button>
-        </div>
-      </div>
-      <div class="atlas-viewport" tabindex="0" role="group" aria-label="Star chart. Arrow keys pan, plus and minus zoom, zero resets.">
+  const cleared=missions.filter(mission=>state.clearedMissions.includes(mission.id)).length;
+  main.innerHTML=`<section class="atlas-panel" aria-label="Campaign star map">
+      <header class="atlas-toolbar">
+        <h1>Sky Atlas</h1>
+        <span class="atlas-coordinates">J2000 · North celestial pole · Rim −60°</span>
+        <span class="atlas-progress">${cleared} / ${missions.length} missions cleared</span>
+      </header>
+      <div class="atlas-viewport" tabindex="0" role="group" aria-label="Star chart. Drag to pan, scroll or pinch to zoom. Arrow keys pan, plus and minus zoom, zero resets.">
         <div class="atlas-disk">
           <canvas width="1400" height="1400" aria-hidden="true"></canvas>
           ${regions.map(region=>atlasMarkers(region,state,selected)).join('')}
         </div>
       </div>
-      <div class="atlas-legend" aria-label="Map legend">
-        <span><b data-mission-status="available">◆</b> Available</span>
-        <span><b data-mission-status="locked">◆</b> Locked</span>
-        <span><b data-mission-status="cleared">✓</b> Cleared</span>
-      </div>
-    </section>
-    <div class="section-head">
-      <label class="atlas-appearance" for="atlas-appearance">Appearance
-        <select id="atlas-appearance">
-          ${[['observatory','Observatory'],['darkroom','Darkroom red'],['ember','Signal ember'],['ruby','Ruby terminal']].map(([value,label])=>
-            `<option value="${value}" ${document.body.dataset.theme===value?'selected':''}>${label}</option>`).join('')}
-        </select>
-      </label>
-      <div class="game-difficulty" role="group" aria-labelledby="system-config-label"><span id="system-config-label">System Configuration</span><label for="game-bortle">Game difficulty</label>
-        <select id="game-bortle" aria-describedby="bortle-scope">
-          ${bortleLevels.map(level=>`<option value="${level}" ${level===bortleLevel(state.bortle)?'selected':''}>Bortle ${level}${level===1?' · Easiest':level===9?' · Hardest':''}</option>`).join('')}
-        </select>
-        <span id="bortle-scope">Applies to all sectors</span>
-      </div>
-    </div>`;
+      <aside class="atlas-controls" aria-label="Chart zoom">
+        <button type="button" class="secondary" data-chart-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="secondary" data-chart-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="secondary" data-chart-zoom="reset" aria-label="Reset view" title="Reset view">↺</button>
+      </aside>
+      <footer class="atlas-footer">
+        <div class="atlas-legend" aria-label="Map legend">
+          <span><b data-mission-status="available">◆</b> Available</span>
+          <span><b data-mission-status="locked">◆</b> Locked</span>
+          <span><b data-mission-status="cleared">✓</b> Cleared</span>
+        </div>
+        <div class="atlas-settings">
+          <label class="atlas-appearance" for="atlas-appearance">Appearance
+            <select id="atlas-appearance">
+              ${[['observatory','Observatory'],['darkroom','Darkroom red'],['ember','Signal ember'],['ruby','Ruby terminal']].map(([value,label])=>
+                `<option value="${value}" ${document.body.dataset.theme===value?'selected':''}>${label}</option>`).join('')}
+            </select>
+          </label>
+          <label class="atlas-appearance" for="game-bortle">Difficulty
+            <select id="game-bortle" aria-label="Game difficulty">
+              ${bortleLevels.map(level=>`<option value="${level}" ${level===bortleLevel(state.bortle)?'selected':''}>Bortle ${level}${level===1?' · Easiest':level===9?' · Hardest':''}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+      </footer>
+    </section>`;
   const viewport=main.querySelector('.atlas-viewport');
   paintCampaignMap(viewport.querySelector('canvas'),regions.map(region=>({...region,locked:status(region,state)==='Locked'})));
   bindAtlasNavigation(viewport,main.querySelector('.atlas-controls'));
