@@ -291,6 +291,30 @@ export function drawSatelliteTrail(ctx,enemy,time) {
   ctx.restore();
 }
 
+export function drawObservationStar(ctx,x,y,radius,remaining) {
+  ctx.save();
+  ctx.strokeStyle=remaining>0?'#9de0df':'#8c9fb4';
+  ctx.lineWidth=remaining>0?2.4:1.2;
+  ctx.beginPath();
+  ctx.arc(x,y,radius,0,Math.PI*2);
+  ctx.stroke();
+  if(remaining>0) {
+    ctx.strokeStyle='#c9fff5';
+    ctx.beginPath();
+    ctx.arc(x,y,radius+4,-Math.PI/2,-Math.PI/2+Math.PI*2*remaining);
+    ctx.stroke();
+  }
+  star(ctx,x,y,radius*.62,remaining>0?'#e7fff8':'#869ab1');
+  ctx.restore();
+}
+
+export function paintObservationIcon(canvas,objective) {
+  const ctx=canvas.getContext('2d');
+  for(const [x,y] of objective.stars) {
+    drawObservationStar(ctx,(x-170)/700*canvas.width,y/600*canvas.height,3.8,1);
+  }
+}
+
 export function owlEyes(enemy,time) {
   const phase=time*1.6+enemy.phase;
   const drift=Math.sin(phase*1.27)*enemy.size*.13;

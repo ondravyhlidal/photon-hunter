@@ -1,4 +1,4 @@
-import {drawEnemy,drawPickup} from './art.js?v=24';
+import {drawEnemy,drawPickup,paintObservationIcon} from './art.js?v=25';
 import {enemies} from './enemies.js?v=24';
 
 const descriptions={
@@ -28,17 +28,25 @@ export function openGuide(container,mission) {
   const kinds=[...new Set(mission.waves.flat())].filter(kind=>kind!=='boss');
   const entries=kinds.map(kind=>({kind,name:enemies[kind].name,description:`${descriptions[kind]} Awards ${enemies[kind].xp} XP.`}));
   const boss=mission.boss;
-  const pattern=boss.pattern==='ring'?' in a spinning ring':boss.pattern==='sweep'?' in a sweeping fan':'';
-  const tactics=boss.kind==='boss'?descriptions.boss:
-    `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley${pattern}. ${descriptions[boss.kind]}`;
-  entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} ${mission.bonus?'Awards photons on defeat.':`Awards ${mission.bossXp} XP and checks for a level-up on defeat.`}`});
+  if(boss) {
+    const pattern=boss.pattern==='ring'?' in a spinning ring':boss.pattern==='sweep'?' in a sweeping fan':'';
+    const tactics=boss.kind==='boss'?descriptions.boss:
+      `An elite ${enemies[boss.kind].name} that fires ${boss.volley} projectiles per volley${pattern}. ${descriptions[boss.kind]}`;
+    entries.push({...boss,elite:boss.kind!=='boss',description:`${tactics} ${mission.bonus?'Awards photons on defeat.':`Awards ${mission.bossXp} XP and checks for a level-up on defeat.`}`});
+  } else {
+    entries.push({name:'Seven Sisters',objective:mission.objective,description:`${mission.briefing} A wide exposure can light neighboring stars together. With a narrow beam, aim at each one in turn and refresh any star whose ring is nearly empty.`});
+  }
   const row=entry=>`<li><canvas width="112" height="96" aria-hidden="true"></canvas><div><h3>${entry.name}</h3><p>${entry.description}</p></div></li>`;
   dialog.innerHTML=`<header class="guide-header"><div><div class="eyebrow">${mission.mission.toUpperCase()}</div><h2 id="guide-title">Field guide</h2></div><form method="dialog"><button class="secondary" autofocus>Close</button></form></header>
-    <div class="guide-body"><p>Drifting clouds block sight across their densest areas. Enemies lose sight of you there, and GoTo loses its lock.</p><h3>Enemies</h3><ul>${entries.map(row).join('')}</ul><h3>Pickups</h3><ul>${pickups.map(row).join('')}</ul></div>`;
+    <div class="guide-body"><p>Drifting clouds block sight across their densest areas. Enemies lose sight of you there, and GoTo loses its lock.</p><h3>${mission.objective?'Observation targets':'Enemies'}</h3><ul>${entries.map(row).join('')}</ul><h3>Pickups</h3><ul>${pickups.map(row).join('')}</ul></div>`;
   container.append(dialog);
   dialog.querySelectorAll('canvas').forEach((canvas,index)=>{
     const entry=[...entries,...pickups][index];
     const ctx=canvas.getContext('2d');
+    if(entry.objective) {
+      paintObservationIcon(canvas,entry.objective);
+      return;
+    }
     if(!entry.kind) {
       drawPickup(ctx,56,48,entry.pickup,2.4);
       return;

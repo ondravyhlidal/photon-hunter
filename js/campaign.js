@@ -60,14 +60,27 @@ export const missions=regions.flatMap(region=>region.missions);
 export const bonusMissions=[{
   id:'ursa-m97',sectorId:'ursa',name:'Ursa Major',mission:'M97 · The Owl Nebula',bonus:true,
   boss:{kind:'owl',name:'The Owl Nebula',fire:2.1,volley:3},waves:[['boss']],
-  reward:420,bossXp:0,recommendedRig:'1500 mm SCT'
+  reward:420,bossXp:0,recommendedRig:'1500 mm SCT',minLevel:8,
+  unlockHint:'Complete all three Ursa Major missions and reach level 8.',
+  briefing:'Aim for the two moving eyes.'
+},{
+  id:'taurus-m45',sectorId:'taurus',name:'Taurus',mission:'M45 · Seven Sisters',bonus:true,
+  waves:[],reward:420,
+  unlockHint:'Complete all three main Taurus missions.',
+  briefing:'Light all seven stars at once. A hit lights a star and refreshes its timer.',
+  objective:{
+    stars:[[765,235],[765,365],[435,63],[560,63],[248,392],[322,496],[815,486]],
+    radius:19,
+    duration:18,
+    bortleStep:.9
+  }
 }];
 export const missionById=Object.fromEntries([...missions,...bonusMissions].map(mission=>[mission.id,mission]));
 
 export function unlocked(mission,state) {
   if(mission.bonus) {
     const sector=regions.find(region=>region.id===mission.sectorId);
-    return state.level>=8&&sectorCleared(sector,state);
+    return sectorCleared(sector,state)&&state.level>=(mission.minLevel??1);
   }
   const index=missions.indexOf(mission);
   if(index<0) return false;

@@ -1,8 +1,8 @@
-import {bonusMissions,bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=24';
+import {bonusMissions,bortleLevel,bortleLevels,missions,randomBossDefeat,regions,sectorCleared,unlocked} from './campaign.js?v=25';
 import {catalog,labels,byId,filters,payload,fits,wheelFilters,canFly,copiesAvailable,copiesOwned,inventoryConflict,maxExposure,cameraFor,integratedCamera,defaultPower,powerFor,processingItems,shieldsFor} from './equipment.js';
-import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=24';
+import {currentRig,experience,rankName,rigCapacity,rigUnlockLevels} from './storage.js?v=25';
 import {enemies} from './enemies.js?v=24';
-import {drawEnemy,paintCampaignMap,paintSky} from './art.js?v=24';
+import {drawEnemy,paintCampaignMap,paintObservationIcon,paintSky} from './art.js?v=25';
 import {catalogueDrawing,rigDrawing} from './blueprints.js';
 import {chartAnchors,constellations,projectSkyDisk} from './constellations.js?v=15';
 
@@ -201,8 +201,8 @@ function openSectorMissions(main,state,region,selectedMission) {
           <div class="mission-entry">
           ${mission.bonus?'<span class="mission-state">Bonus Observation</span>':''}
           <span class="mission-state">${status}</span>
-          <strong>${mission.mission}</strong><small>${mission.boss.name}</small>
-          ${mission.bonus?`<p>Recommended: ${mission.recommendedRig}. ${available?'Aim for the two moving eyes.':'Complete all three Ursa Major missions and reach level 8.'}</p>`:''}
+          <strong>${mission.mission}</strong>${mission.boss?`<small>${mission.boss.name}</small>`: ''}
+          ${mission.bonus?`<p>${mission.recommendedRig?`Recommended: ${mission.recommendedRig}. `:''}${available?mission.briefing:mission.unlockHint}</p>`:''}
           <div class="region-actions">
             <button class="secondary" data-guide="${mission.id}" aria-haspopup="dialog" aria-label="Field guide for ${mission.mission}">Field guide</button>
             ${available&&!ready?'<button class="primary" data-screen="loadout">Complete rig →</button>':`<button class="${available&&!cleared?'primary':'secondary'}" data-launch="${mission.id}" ${available?'':'disabled'}>${cleared?'Replay mission →':available?'Launch mission →':'Locked'}</button>`}
@@ -210,7 +210,11 @@ function openSectorMissions(main,state,region,selectedMission) {
       }).join('')}</ol>
     </div>`;
   for(const canvas of dialog.querySelectorAll('[data-mission-icon]')) {
-    const {boss}=entries.find(mission=>mission.id===canvas.dataset.missionIcon);
+    const {boss,objective}=entries.find(mission=>mission.id===canvas.dataset.missionIcon);
+    if(objective) {
+      paintObservationIcon(canvas,objective);
+      continue;
+    }
     const def=enemies[boss.kind],ctx=canvas.getContext('2d');
     ctx.translate(56,56);
     if(boss.kind==='boss') ctx.scale(.7,.7);
@@ -418,7 +422,7 @@ export function renderCombat(main,region,state) {
         </div>
         <div class="metric flight-status">
           <div><small>PHOTONS</small><strong id="mission-wallet"></strong><small id="flight-level"></small><progress id="xp-bar" aria-label="Experience progress"></progress></div>
-          <div><small>WAVE</small><strong id="wave"></strong><small id="flight-time"></small></div>
+          <div><small>${region.objective?'STARS':'WAVE'}</small><strong id="wave"></strong><small id="flight-time"></small></div>
         </div>
         <div class="metric flight-optics"><small>OPTICS ${wheel?'/ FILTER':'/ FIXED FILTER'}</small>
           <div class="instrument-line"><strong title="${weapon.name}">${weapon.name}</strong> · <span id="filter"></span></div>
@@ -446,6 +450,7 @@ export function renderCombat(main,region,state) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">${icon}${kind==='flip'?'':'<path d="m18 15 5 5m0-5-5 5"/>'}</svg>
             <div><strong>${title}</strong><span>${detail}</span></div>
           </div>`).join('')}
+        ${region.objective?'<div class="observation-hud"><strong id="observation-stars">0</strong><span> / 7 STARS LIT</span></div>':''}
         <div class="stacking-hud" hidden><span>STACKING · +50% DAMAGE</span> <span class="stacking-time"></span></div>
         <div class="mission-announcement" role="status" aria-atomic="true"></div>
         <div class="overlay" id="pause-overlay" hidden><h2>Mission paused</h2><div class="actions"><button class="primary" data-action="pause">Resume</button><button class="secondary" data-action="restart">Restart</button><button class="secondary" data-screen="campaign">Sky Atlas</button></div></div>
@@ -531,7 +536,8 @@ export function renderCombat(main,region,state) {
         else position.removeAttribute('aria-current');
       });
     }
-    text(refs.wave,`${frame.wave} / ${region.waves.length}`);
+    text(refs.wave,region.objective?`${frame.litStars} / ${region.objective.stars.length}`:`${frame.wave} / ${region.waves.length}`);
+    if(region.objective) text(main.querySelector('#observation-stars'),String(frame.litStars));
     text(refs['flight-time'],formatTime(frame.time));
     text(refs['combat-toast'],frame.toast);
     for(const alert of faultAlerts) alert.hidden=alert.dataset.flightFault!==frame.faultKind;
@@ -565,7 +571,7 @@ export function renderCombat(main,region,state) {
       text(refs.charge,`0 / ${refs['battery-bar'].max}`);
     }
     const arena=main.querySelector('.arena');
-    const defeatLine=success?randomBossDefeat():'';
+    const defeatLine=success?(region.objective?'All seven stars were lit at once.':randomBossDefeat()):'';
     if(animate) {
       const banner=document.createElement('div');
       banner.className='victory-banner';
@@ -604,7 +610,7 @@ function levelTitle(level) {
 function resultMarkup(region,success,stats,state,defeatLine,startingLevel) {
   const level=experience(state).level;
   const next=region.bonus?null:missions[missions.indexOf(region)+1];
-  const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],['TARGETS',stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
+  const metrics=[['PHOTONS',stats.photons],['EXPERIENCE',stats.xp],[region.objective?'STARS LIT':'TARGETS',region.objective?Number(success)*region.objective.stars.length:stats.kills],['FLIGHT TIME',formatTime(stats.time)]];
   return `<div class="result-card">
     <div class="eyebrow">${region.name.toUpperCase()}</div>
     <h2 id="flight-results" tabindex="-1">Observation Log</h2>

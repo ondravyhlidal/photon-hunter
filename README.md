@@ -10,6 +10,8 @@ The public build runs directly in a modern browser without an account or install
 
 M97 · The Owl Nebula is a bonus observation in Ursa Major. It opens after all three Ursa Major missions are cleared and the player reaches level 8. Aim at the two moving eyes. A 1500 mm SCT is recommended, and any flight-ready rig can launch. The bonus awards photons and has its own saved clear without contributing to campaign progress.
 
+M45 · Seven Sisters opens after all three main Taurus missions. Light all seven stars at once. Each hit refreshes the star’s timer, which lasts 18 seconds at Bortle 5. A wide exposure can light two stars in one shot, and a narrow beam can light them individually.
+
 ## Screenshots
 
 | Sky Atlas | Equipment Shop |

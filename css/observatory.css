@@ -793,3 +793,15 @@ body:not(.combat-mode) .hero { border: 1px solid #456274; }
 @container (height < 360px) {
   .atlas-mission-code { display: none; }
 }
+
+.observation-hud {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 7px;
+  color: #c9fff5;
+  background: #101927d9;
+  font: 10px var(--mono);
+  pointer-events: none;
+}
